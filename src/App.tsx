@@ -1,0 +1,689 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookOpen,
+  Brain,
+  Cloud,
+  CloudOff,
+  Flame,
+  Headphones,
+  Home,
+  LogIn,
+  LogOut,
+  Moon,
+  Search,
+  Sparkles,
+  Star,
+  Sun,
+  Volume2,
+  X,
+  Youtube,
+  GraduationCap,
+} from 'lucide-react';
+import {
+  HskMeta,
+  LessonProgress,
+  NavSection,
+  SrsEntry,
+  UserStats,
+  VideosByLevel,
+  VideoTimelinesMap,
+  VocabItem,
+} from './types';
+import {
+  addActivity,
+  getKnown,
+  getLastLocation,
+  getLessonProgressMap,
+  getSavedTheme,
+  getSrsMap,
+  getStars,
+  getUserStats,
+  hydrateAllLocal,
+  markKnown,
+  recordSrsResult,
+  saveLastLocation,
+  saveTheme,
+  setStudyPath,
+  todayStr,
+  toggleStar,
+  updateLessonProgress,
+} from './lib/storage';
+import {
+  BaoSession,
+  fetchCloudState,
+  getSavedSession,
+  logoutAccount,
+  mergeStates,
+  supabase,
+  upsertCloudState,
+} from './lib/supabase';
+import { playAudio, stopAudio } from './lib/audio';
+import { stripToneMarks } from './lib/text';
+import { ListeningStudio } from './components/ListeningStudio';
+import { HomeDashboard } from './components/HomeDashboard';
+import { VocabView } from './components/VocabView';
+import { PracticeQuiz } from './components/PracticeQuiz';
+import { ReviewSrs } from './components/ReviewSrs';
+import { PlaylistsView } from './components/PlaylistsView';
+import { AuthModal } from './components/AuthModal';
+import { KuroLogo } from './components/KuroLogo';
+
+export function App() {
+  const initLoc = useMemo(() => getLastLocation(), []);
+  const [section, setSection] = useState<NavSection>('listening');
+  const [level, setLevel] = useState<number>(initLoc.level);
+  const [bai, setBai] = useState<number>(initLoc.bai);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => getSavedTheme());
+
+  const [meta, setMeta] = useState<HskMeta | null>(null);
+  const [videosByLevel, setVideosByLevel] = useState<VideosByLevel>({});
+  const [videoTimelines, setVideoTimelines] = useState<VideoTimelinesMap>({});
+  const [levelCache, setLevelCache] = useState<Record<number, VocabItem[]>>({});
+  const [loadingLevel, setLoadingLevel] = useState<boolean>(true);
+
+  const [stars, setStars] = useState<Set<string>>(() => getStars());
+  const [known, setKnown] = useState<Set<string>>(() => getKnown());
+  const [srsMap, setSrsMap] = useState<Record<string, SrsEntry>>(() => getSrsMap());
+  const [lessonProgressMap, setLessonProgressMap] = useState<Record<string, LessonProgress>>(
+    () => getLessonProgressMap()
+  );
+  const [stats, setStats] = useState<UserStats>(() => getUserStats());
+
+  // Global Dictionary Search
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  // Username/Password Cloud Sync Session (no email required)
+  const [session, setSession] = useState<BaoSession | null>(() => getSavedSession());
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const hydratedCloudRef = useRef<boolean>(false);
+
+  // Load & merge cloud state on sign-in
+  useEffect(() => {
+    if (!session || !supabase) return;
+    let cancelled = false;
+    setSyncStatus('syncing');
+
+    const localSnapshot = {
+      stars: Array.from(getStars()),
+      known: Array.from(getKnown()),
+      srs_map: getSrsMap(),
+      lesson_progress: getLessonProgressMap(),
+      stats: getUserStats(),
+      last_level: level,
+      last_bai: bai,
+    };
+
+    fetchCloudState(session.token).then(async ({ state: cloud, invalidSession }) => {
+      if (cancelled) return;
+      if (invalidSession) {
+        setSession(null);
+        hydratedCloudRef.current = false;
+        setSyncStatus('idle');
+        return;
+      }
+      const merged = cloud ? mergeStates(localSnapshot, cloud) : localSnapshot;
+      hydrateAllLocal(merged);
+      setStars(new Set(merged.stars));
+      setKnown(new Set(merged.known));
+      setSrsMap(merged.srs_map);
+      setLessonProgressMap(merged.lesson_progress);
+      setStats(merged.stats);
+      if (merged.last_level >= 1 && merged.last_level <= 6) {
+        setLevel(merged.last_level);
+        setBai(merged.last_bai || 1);
+      }
+      hydratedCloudRef.current = true;
+      const ok = await upsertCloudState(session.token, merged);
+      if (!cancelled) setSyncStatus(ok ? 'synced' : 'error');
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.token]);
+
+  // Debounced auto-sync whenever progress changes while logged in
+  useEffect(() => {
+    if (!session || !supabase || !hydratedCloudRef.current) return;
+    setSyncStatus('syncing');
+    const timer = setTimeout(async () => {
+      const ok = await upsertCloudState(session.token, {
+        stars: Array.from(stars),
+        known: Array.from(known),
+        srs_map: srsMap,
+        lesson_progress: lessonProgressMap,
+        stats,
+        last_level: level,
+        last_bai: bai,
+      });
+      setSyncStatus(ok ? 'synced' : 'error');
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [session?.token, stars, known, srsMap, lessonProgressMap, stats, level, bai]);
+
+  const handleSignOut = async () => {
+    const tok = session?.token || '';
+    hydratedCloudRef.current = false;
+    setSession(null);
+    setSyncStatus('idle');
+    await logoutAccount(tok);
+  };
+
+  // Sync theme to document root
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', theme === 'light');
+    saveTheme(theme);
+  }, [theme]);
+
+  // Save last location
+  useEffect(() => {
+    saveLastLocation(level, bai);
+  }, [level, bai]);
+
+  // Load meta.json & videos.json
+  useEffect(() => {
+    fetch('./data/meta.json')
+      .then((r) => r.json())
+      .then((m: HskMeta) => setMeta(m))
+      .catch(console.error);
+    fetch('./data/videos.json')
+      .then((r) => r.json())
+      .then((v: VideosByLevel) => setVideosByLevel(v))
+      .catch(() => {});
+    fetch('./data/video_segments.json')
+      .then((r) => r.json())
+      .then((vt: VideoTimelinesMap) => setVideoTimelines(vt))
+      .catch(() => {});
+  }, []);
+
+  // Load current level JSON immediately, then prefetch remaining levels in background for instant dictionary
+  useEffect(() => {
+    let cancelled = false;
+    if (levelCache[level]) {
+      setLoadingLevel(false);
+      return;
+    }
+    setLoadingLevel(true);
+    fetch(`./data/hsk${level}.json`)
+      .then((r) => r.json())
+      .then((items: VocabItem[]) => {
+        if (!cancelled) {
+          setLevelCache((prev) => ({ ...prev, [level]: items }));
+          setLoadingLevel(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoadingLevel(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [level]);
+
+  // Background prefetch all 6 levels so global dictionary & SRS have all 4,757 words
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      [1, 2, 3, 4, 5, 6].forEach((lv) => {
+        fetch(`./data/hsk${lv}.json`)
+          .then((r) => r.json())
+          .then((items: VocabItem[]) => {
+            setLevelCache((prev) => (prev[lv] ? prev : { ...prev, [lv]: items }));
+          })
+          .catch(() => {});
+      });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const currentLevelWords = levelCache[level] || [];
+  const lessons = meta?.levels[String(level)]?.lessons || [1];
+
+  const lessonWords = useMemo(
+    () => currentLevelWords.filter((w) => w.bai === bai),
+    [currentLevelWords, bai]
+  );
+
+  const allLoadedWords = useMemo(
+    () =>
+      [1, 2, 3, 4, 5, 6].flatMap((lv) => levelCache[lv] || []),
+    [levelCache]
+  );
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!q) return [];
+    const normQ = stripToneMarks(q);
+    const out: VocabItem[] = [];
+    for (let i = 0; i < allLoadedWords.length; i++) {
+      const w = allLoadedWords[i];
+      if (
+        w.word.includes(q) ||
+        stripToneMarks(w.word_pinyin).includes(normQ) ||
+        stripToneMarks(w.meaning).includes(normQ) ||
+        stripToneMarks(w.am_han_viet || '').includes(normQ)
+      ) {
+        out.push(w);
+        if (out.length >= 25) break;
+      }
+    }
+    return out;
+  }, [searchQuery, allLoadedWords]);
+
+  const dueSrsCount = useMemo(() => {
+    const today = todayStr();
+    return Object.values(srsMap).filter((e) => e.nextDue <= today).length;
+  }, [srsMap]);
+
+  const handleSelectLevel = (lv: number) => {
+    stopAudio();
+    setLevel(lv);
+    setBai(1);
+  };
+
+  const handleSelectLessonAndGo = (nextBai: number, nextSection: NavSection) => {
+    stopAudio();
+    setBai(nextBai);
+    setSection(nextSection);
+  };
+
+  const handleToggleStar = (id: string) => {
+    setStars(toggleStar(id));
+  };
+
+  const handleMarkKnown = (id: string, isKnown: boolean) => {
+    setKnown(markKnown(id, isKnown));
+    if (isKnown) {
+      setSrsMap(recordSrsResult(id, true));
+      setStats(addActivity(5, 1));
+    }
+  };
+
+  const handleAnswerResult = (wordId: string, isCorrect: boolean) => {
+    setSrsMap(recordSrsResult(wordId, isCorrect));
+    setStats(addActivity(isCorrect ? 10 : 2, 1));
+  };
+
+  const handleCompleteDictation = (wordId: string, hadMistake: boolean) => {
+    setLessonProgressMap(
+      updateLessonProgress(level, bai, (cur) => {
+        const set = new Set(cur.dictationCompletedIds || []);
+        set.add(wordId);
+        return { ...cur, dictationCompletedIds: Array.from(set) };
+      })
+    );
+    setSrsMap(recordSrsResult(wordId, !hadMistake));
+    setStats(addActivity(hadMistake ? 8 : 15, 1));
+  };
+
+  const navItems: {
+    id: NavSection;
+    label: string;
+    icon: React.ReactNode;
+    badge?: string;
+    badgeTone?: 'coral' | 'amber';
+  }[] = [
+    { id: 'home', label: 'Trang chủ', icon: <Home size={18} /> },
+    {
+      id: 'listening',
+      label: 'Nghe & Chép',
+      icon: <Headphones size={18} />,
+      badge: 'HOT',
+      badgeTone: 'coral',
+    },
+    { id: 'vocabulary', label: 'Từ vựng', icon: <BookOpen size={18} /> },
+    { id: 'practice', label: 'Luyện tập', icon: <GraduationCap size={18} /> },
+    {
+      id: 'review',
+      label: 'Ôn tập SRS',
+      icon: <Brain size={18} />,
+      badge: dueSrsCount > 0 ? String(dueSrsCount) : undefined,
+      badgeTone: 'amber',
+    },
+    { id: 'playlists', label: 'Bài khóa Video', icon: <Youtube size={18} /> },
+  ];
+
+  const goalPct = Math.min(100, Math.round((stats.todayCount / stats.dailyGoal) * 100));
+
+  return (
+    <div className="app-shell">
+      {/* LEFT SIDEBAR (Baolingo Style) */}
+      <aside className="sidebar">
+        <div className="brand">
+          <KuroLogo size={38} />
+          <div className="brand-text">
+            <div className="brand-title">KuroHSK</div>
+            <div className="brand-sub">HSK 1–6 Studio</div>
+          </div>
+        </div>
+
+        <nav className="nav-list">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              className={`nav-item ${section === item.id ? 'active' : ''}`}
+              onClick={() => {
+                stopAudio();
+                setSection(item.id);
+              }}
+            >
+              {item.icon}
+              <span className="nav-label">{item.label}</span>
+              {item.badge && (
+                <span
+                  className={`nav-badge ${item.badgeTone === 'amber' ? 'amber' : ''}`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-footer">
+          <div className="streak-card">
+            <div className="streak-row">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 700, color: 'var(--amber)' }}>
+                <Flame size={14} /> {stats.streak} ngày
+              </span>
+              <span>
+                {stats.todayCount}/{stats.dailyGoal}
+              </span>
+            </div>
+            <div className="streak-bar">
+              <div className="streak-fill" style={{ width: `${goalPct}%` }} />
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, display: 'flex', justifyContent: 'space-between' }}>
+              <span>Tổng XP</span>
+              <strong style={{ color: 'var(--text)' }}>{stats.totalXP} XP</strong>
+            </div>
+          </div>
+
+          {supabase && (
+            session ? (
+              <div
+                className="streak-card"
+                style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                    title={session.username}
+                  >
+                    @{session.username}
+                  </span>
+                  <button
+                    className="eye-btn"
+                    title="Đăng xuất"
+                    onClick={handleSignOut}
+                  >
+                    <LogOut size={13} />
+                  </button>
+                </div>
+                <div
+                  style={{
+                    fontSize: 11,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    color:
+                      syncStatus === 'error'
+                        ? 'var(--coral)'
+                        : syncStatus === 'syncing'
+                        ? 'var(--amber)'
+                        : 'var(--jade)',
+                  }}
+                >
+                  {syncStatus === 'error' ? <CloudOff size={12} /> : <Cloud size={12} />}
+                  {syncStatus === 'syncing'
+                    ? 'Đang đồng bộ...'
+                    : syncStatus === 'error'
+                    ? 'Lỗi đồng bộ'
+                    : 'Đã đồng bộ Cloud'}
+                </div>
+              </div>
+            ) : (
+              <button
+                className="btn btn-coral"
+                style={{ width: '100%', padding: '10px 12px', fontSize: 13 }}
+                onClick={() => setShowAuthModal(true)}
+              >
+                <LogIn size={15} />
+                <span className="nav-label">LOGIN</span>
+              </button>
+            )
+          )}
+        </div>
+      </aside>
+
+      {/* MAIN COLUMN */}
+      <div className="main-col">
+        {/* TOPBAR */}
+        <header className="topbar">
+          {/* Global Dictionary Search */}
+          <div className="search-wrap">
+            <Search size={15} className="search-icon" />
+            <input
+              className="search-input"
+              placeholder="Tra từ điển HSK 1–6 (Hán tự, Pinyin, nghĩa Việt)..."
+              value={searchQuery}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                style={{
+                  position: 'absolute',
+                  right: 10,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <X size={14} />
+              </button>
+            )}
+
+            {searchFocused && searchQuery.trim() && (
+              <div className="search-dropdown">
+                {searchResults.length === 0 ? (
+                  <div style={{ padding: 14, fontSize: 13, color: 'var(--text-muted)' }}>
+                    Không tìm thấy từ nào khớp với "{searchQuery}"
+                  </div>
+                ) : (
+                  searchResults.map((w) => (
+                    <div key={w.id} className="search-item">
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                          <span className="hanzi" style={{ fontSize: 18, fontWeight: 700 }}>
+                            {w.word}
+                          </span>
+                          <span style={{ fontSize: 12, color: 'var(--amber)', fontWeight: 600 }}>
+                            {w.word_pinyin}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: 10,
+                              padding: '1px 6px',
+                              borderRadius: 6,
+                              background: 'var(--coral-soft)',
+                              color: 'var(--coral)',
+                              fontWeight: 700,
+                            }}
+                          >
+                            HSK {w.level} · B{w.bai}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                          {w.meaning}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                        <button
+                          className="icon-btn"
+                          title="Nghe từ"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            playAudio(w.audio_word, w.word);
+                          }}
+                        >
+                          <Volume2 size={14} />
+                        </button>
+                        <button
+                          className="icon-btn"
+                          title="Lưu sao"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            handleToggleStar(w.id);
+                          }}
+                        >
+                          <Star
+                            size={14}
+                            fill={stars.has(w.id) ? 'var(--amber)' : 'none'}
+                            color={stars.has(w.id) ? 'var(--amber)' : 'currentColor'}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="topbar-right">
+            <div className="level-pills">
+              {[1, 2, 3, 4, 5, 6].map((lv) => (
+                <button
+                  key={lv}
+                  className={`level-pill ${level === lv ? 'active' : ''}`}
+                  onClick={() => handleSelectLevel(lv)}
+                >
+                  HSK {lv}
+                </button>
+              ))}
+            </div>
+
+            <button
+              className="icon-btn"
+              title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
+        </header>
+
+        {/* CONTENT AREA */}
+        <main className="content-area">
+          {loadingLevel && section !== 'playlists' && section !== 'home' ? (
+            <div className="card" style={{ textAlign: 'center', padding: 40 }}>
+              <Sparkles size={28} color="var(--coral)" style={{ margin: '0 auto 10px' }} />
+              <div>Đang tải dữ liệu HSK {level}...</div>
+            </div>
+          ) : section === 'home' ? (
+            <HomeDashboard
+              level={level}
+              bai={bai}
+              meta={meta}
+              stats={stats}
+              knownCount={known.size}
+              dueSrsCount={dueSrsCount}
+              lessonProgressMap={lessonProgressMap}
+              onSelectLevel={handleSelectLevel}
+              onSelectLessonAndGo={handleSelectLessonAndGo}
+              onNavigate={setSection}
+              onSelectStudyPath={(p) => setStats(setStudyPath(p))}
+            />
+          ) : section === 'listening' ? (
+            (() => {
+              const lvVid =
+                (videosByLevel[String(level)] || []).find((v) => v.bai === bai) || null;
+              return (
+                <ListeningStudio
+                  level={level}
+                  bai={bai}
+                  lessons={lessons}
+                  words={lessonWords}
+                  meta={meta}
+                  lessonVideo={lvVid}
+                  videoTimeline={lvVid ? videoTimelines[lvVid.videoId] || null : null}
+                  stars={stars}
+                  lessonProgress={lessonProgressMap[`${level}-${bai}`] || {}}
+                  onChangeLesson={(b) => setBai(b)}
+                  onToggleStar={handleToggleStar}
+                  onCompleteItem={handleCompleteDictation}
+                />
+              );
+            })()
+          ) : section === 'vocabulary' ? (
+            <VocabView
+              level={level}
+              bai={bai}
+              lessons={lessons}
+              words={lessonWords}
+              stars={stars}
+              known={known}
+              onChangeLesson={(b) => setBai(b)}
+              onToggleStar={handleToggleStar}
+              onMarkKnown={handleMarkKnown}
+            />
+          ) : section === 'practice' ? (
+            <PracticeQuiz
+              level={level}
+              bai={bai}
+              lessons={lessons}
+              words={lessonWords}
+              allLevelWords={currentLevelWords}
+              onChangeLesson={(b) => setBai(b)}
+              onAnswerResult={handleAnswerResult}
+            />
+          ) : section === 'review' ? (
+            <ReviewSrs
+              allWords={allLoadedWords}
+              stars={stars}
+              srsMap={srsMap}
+              onRecordSrs={handleAnswerResult}
+              onToggleStar={handleToggleStar}
+              onImportedBackup={() => {
+                setStars(getStars());
+                setKnown(getKnown());
+                setSrsMap(getSrsMap());
+                setLessonProgressMap(getLessonProgressMap());
+                setStats(getUserStats());
+              }}
+            />
+          ) : (
+            <PlaylistsView
+              meta={meta}
+              videosByLevel={videosByLevel}
+              onPracticeLesson={(lv, b) => {
+                stopAudio();
+                setLevel(lv);
+                setBai(b);
+                setSection('listening');
+              }}
+            />
+          )}
+        </main>
+      </div>
+      {showAuthModal && (
+        <AuthModal
+          onClose={() => setShowAuthModal(false)}
+          onSuccess={(s) => setSession(s)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;
