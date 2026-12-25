@@ -68,6 +68,7 @@ export interface VideoTimelineSegment {
   end: number;
   lang: string;
   text: string;
+  meaning?: string;
 }
 
 export interface VideoTimelineEntry {

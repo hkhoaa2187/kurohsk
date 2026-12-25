@@ -75,6 +75,14 @@ export function extractHanzi(str: string): string {
 }
 
 /**
+ * Returns full sentence pinyin with tone marks for any Chinese text.
+ */
+export function getSentencePinyin(sentence: string): string {
+  if (!sentence) return '';
+  return pinyin(sentence);
+}
+
+/**
  * Returns context-aware pinyin (with tone marks) for each Hanzi character in `sentence`.
  * Output array length strictly matches `extractHanzi(sentence).length`.
  */
@@ -107,7 +115,7 @@ export function checkDictationMatch(
   const matchedChars = new Set<number>();
 
   if (targetHanzi.length === 0) {
-    return { matchedChars, isExact: true, ratio: 1 };
+    return { matchedChars, isExact: false, ratio: 0 };
   }
 
   // Order-independent greedy longest-contiguous-substring matching:

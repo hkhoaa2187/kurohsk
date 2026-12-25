@@ -26,7 +26,7 @@ import {
   VocabItem,
 } from '../types';
 import { playAudio, stopAudio } from '../lib/audio';
-import { checkDictationMatch, extractHanzi, getHanziPinyinList, tokenizeSentence } from '../lib/text';
+import { checkDictationMatch, extractHanzi, getHanziPinyinList, getSentencePinyin, tokenizeSentence } from '../lib/text';
 import { formatTime, loadYouTubeAPI, parseSrt, VideoSegment } from '../lib/youtube';
 import { KuroLogo } from './KuroLogo';
 
@@ -120,13 +120,16 @@ export const ListeningStudio: React.FC<Props> = ({
     if (!isVideoMode) return [];
     if (customSrtSegs.length > 0) return customSrtSegs;
     if (videoTimeline && videoTimeline.segments.length > 0) {
-      return videoTimeline.segments.map((s) => ({
-        id: s.id,
-        start: s.start,
-        end: s.end,
-        text: s.lang.startsWith('zh') ? s.text : '',
-        meaning: s.lang.startsWith('zh') ? '' : s.text,
-      }));
+      return videoTimeline.segments.map((s) => {
+        const hasHanzi = extractHanzi(s.text || '').length > 0;
+        return {
+          id: s.id,
+          start: s.start,
+          end: s.end,
+          text: hasHanzi ? s.text : '',
+          meaning: s.meaning || (hasHanzi ? '' : s.text),
+        };
+      });
     }
     // Auto-slice into 6s chunks so START always stops cleanly at segment end
     const dur = ytDuration > 0 ? ytDuration : 90;
@@ -295,43 +298,38 @@ export const ListeningStudio: React.FC<Props> = ({
   );
   const showAll = Boolean(showAllById[activeId]);
 
-  // Always provide a Chinese target sentence for the interactive word chips
-  const fallbackWord = words.length > 0 ? words[idx % words.length] : undefined;
-  const activeWord = isVideoMode ? fallbackWord : currentWord;
-
-  const targetText =
-    isVideoMode && activeSeg?.text && extractHanzi(activeSeg.text).length > 0
-      ? activeSeg.text
-      : activeWord
-      ? sourceMode === 'example'
-        ? activeWord.example
-        : activeWord.word
-      : '';
-  const targetPinyin =
-    isVideoMode && activeSeg?.text && extractHanzi(activeSeg.text).length > 0
-      ? ''
-      : activeWord
-      ? sourceMode === 'example'
-        ? activeWord.pinyin
-        : activeWord.word_pinyin
-      : '';
-  const targetMeaning =
-    isVideoMode && activeSeg?.meaning
-      ? activeSeg.meaning
-      : activeWord
-      ? sourceMode === 'example'
-        ? activeWord.meaning_ex
-        : activeWord.meaning
-      : '';
-  const targetAudio = activeWord
+  const targetText = isVideoMode
+    ? activeSeg?.text || ''
+    : currentWord
     ? sourceMode === 'example'
-      ? activeWord.audio_example
-      : activeWord.audio_word
+      ? currentWord.example
+      : currentWord.word
+    : '';
+  const targetPinyin = isVideoMode
+    ? targetText
+      ? getSentencePinyin(targetText)
+      : ''
+    : currentWord
+    ? sourceMode === 'example'
+      ? currentWord.pinyin
+      : currentWord.word_pinyin
+    : '';
+  const targetMeaning = isVideoMode
+    ? activeSeg?.meaning || ''
+    : currentWord
+    ? sourceMode === 'example'
+      ? currentWord.meaning_ex
+      : currentWord.meaning
+    : '';
+  const targetAudio = currentWord
+    ? sourceMode === 'example'
+      ? currentWord.audio_example
+      : currentWord.audio_word
     : '';
 
   const chunks = useMemo(
-    () => tokenizeSentence(targetText, activeWord?.word),
-    [targetText, activeWord?.word]
+    () => tokenizeSentence(targetText, isVideoMode ? undefined : currentWord?.word),
+    [targetText, isVideoMode, currentWord?.word]
   );
 
   const chunkCharRanges = useMemo(() => {
@@ -1090,8 +1088,9 @@ export const ListeningStudio: React.FC<Props> = ({
             />
           </div>
 
-          <div className="word-chips-wrap">
-            {chunks.map((ch, cIdx) => {
+          {chunks.length > 0 ? (
+            <div className="word-chips-wrap">
+              {chunks.map((ch, cIdx) => {
               if (!ch.isWord) {
                 return (
                   <span key={cIdx} className="punct-chip">
@@ -1172,12 +1171,28 @@ export const ListeningStudio: React.FC<Props> = ({
                 </div>
               );
             })}
-          </div>
+            </div>
+          ) : (
+            <div
+              style={{
+                fontSize: 12,
+                color: 'var(--text-secondary)',
+                background: 'var(--bg-card)',
+                border: '1px dashed var(--border)',
+                borderRadius: 10,
+                padding: '10px 12px',
+                marginBottom: 10,
+              }}
+            >
+              Đoạn video này hiện chỉ có bản dịch tiếng Việt — bạn hãy nghe và gõ chép tự do, hoặc bấm{' '}
+              <strong>Nạp .SRT</strong> chữ Hán để chấm tự động từng chữ.
+            </div>
+          )}
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14 }}>
             Revealed words will be counted as mistakes and will affect your score.
           </div>
 
-          {(showAll || matchResult.isExact) && (
+          {(showAll || matchResult.isExact) && (targetText || targetMeaning) && (
             <div
               style={{
                 background: matchResult.isExact
@@ -1191,9 +1206,11 @@ export const ListeningStudio: React.FC<Props> = ({
                 marginBottom: 14,
               }}
             >
-              <div className="hanzi" style={{ fontSize: 18, fontWeight: 700 }}>
-                {targetText}
-              </div>
+              {targetText && (
+                <div className="hanzi" style={{ fontSize: 18, fontWeight: 700 }}>
+                  {targetText}
+                </div>
+              )}
               {targetPinyin && (
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
                   {targetPinyin}
