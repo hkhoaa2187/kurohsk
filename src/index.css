@@ -119,11 +119,21 @@ select {
   flex-direction: column;
   padding: 14px 12px;
   gap: 6px;
-  transition: width 0.2s ease;
+  overflow: hidden;
+  transition: width 0.22s ease, padding 0.22s ease, opacity 0.18s ease, border-color 0.2s ease;
 }
 
 .sidebar.collapsed {
   width: 72px;
+}
+
+.sidebar.closed {
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-right-color: transparent;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .brand {
@@ -270,6 +280,13 @@ select {
   justify-content: space-between;
   padding: 0 20px;
   gap: 14px;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .search-wrap {
@@ -478,7 +495,7 @@ select {
 /* Baolingo 3-Column Dictation Studio */
 .dictation-layout {
   display: grid;
-  grid-template-columns: 330px minmax(360px, 1fr) 330px;
+  grid-template-columns: minmax(420px, 480px) minmax(360px, 1fr) 290px;
   gap: 14px;
   height: calc(100vh - 140px);
   min-height: 540px;
@@ -489,7 +506,7 @@ select {
 }
 
 .dictation-layout.hide-transcript {
-  grid-template-columns: 340px minmax(380px, 1fr);
+  grid-template-columns: minmax(460px, 560px) minmax(380px, 1fr);
 }
 
 .dictation-layout.hide-both {

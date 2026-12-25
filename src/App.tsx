@@ -9,6 +9,7 @@ import {
   Home,
   LogIn,
   LogOut,
+  Menu,
   Moon,
   Search,
   Sparkles,
@@ -74,6 +75,7 @@ export function App() {
   const [level, setLevel] = useState<number>(initLoc.level);
   const [bai, setBai] = useState<number>(initLoc.bai);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => getSavedTheme());
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
 
   const [meta, setMeta] = useState<HskMeta | null>(null);
   const [videosByLevel, setVideosByLevel] = useState<VideosByLevel>({});
@@ -349,7 +351,7 @@ export function App() {
   return (
     <div className="app-shell">
       {/* LEFT SIDEBAR (Baolingo Style) */}
-      <aside className="sidebar">
+      <aside className={`sidebar ${sidebarOpen ? '' : 'closed'}`}>
         <div className="brand">
           <KuroLogo size={38} />
           <div className="brand-text">
@@ -467,8 +469,18 @@ export function App() {
       <div className="main-col">
         {/* TOPBAR */}
         <header className="topbar">
-          {/* Global Dictionary Search */}
-          <div className="search-wrap">
+          <div className="topbar-left">
+            <button
+              className="icon-btn"
+              title={sidebarOpen ? 'Thu gọn thanh bên' : 'Mở thanh bên'}
+              aria-label={sidebarOpen ? 'Thu gọn thanh bên' : 'Mở thanh bên'}
+              onClick={() => setSidebarOpen((v) => !v)}
+            >
+              <Menu size={18} />
+            </button>
+
+            {/* Global Dictionary Search */}
+            <div className="search-wrap">
             <Search size={15} className="search-icon" />
             <input
               className="search-input"
@@ -558,6 +570,7 @@ export function App() {
                 )}
               </div>
             )}
+          </div>
           </div>
 
           <div className="topbar-right">

@@ -210,8 +210,13 @@ export const ListeningStudio: React.FC<Props> = ({
         width: '100%',
         height: '100%',
         playerVars: {
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
           rel: 0,
           modestbranding: 1,
+          iv_load_policy: 3,
+          cc_load_policy: 0,
           playsinline: 1,
           enablejsapi: 1,
           origin: window.location.origin,
@@ -720,6 +725,16 @@ export const ListeningStudio: React.FC<Props> = ({
                       inset: 0,
                       width: '100%',
                       height: '100%',
+                    }}
+                  />
+                  <div
+                    onClick={handleStartOrPause}
+                    title={ytPlaying ? 'Bấm để tạm dừng' : 'Bấm để phát câu hiện tại'}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      zIndex: 2,
+                      cursor: 'pointer',
                     }}
                   />
                 </div>
