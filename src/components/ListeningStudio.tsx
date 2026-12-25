@@ -84,6 +84,7 @@ export const ListeningStudio: React.FC<Props> = ({
   const [mediaView, setMediaView] = useState<'video' | 'audio'>('video');
   const [idx, setIdx] = useState(0);
   const [inputsById, setInputsById] = useState<Record<string, string>>({});
+  const [lockedMatchedById, setLockedMatchedById] = useState<Record<string, number[]>>({});
   const [revealedById, setRevealedById] = useState<Record<string, number[]>>({});
   const [showAllById, setShowAllById] = useState<Record<string, boolean>>({});
   const [isPlaying, setIsPlaying] = useState(false);
@@ -148,6 +149,7 @@ export const ListeningStudio: React.FC<Props> = ({
   // Load saved drafts when lesson or media mode changes
   useEffect(() => {
     setIdx(0);
+    setLockedMatchedById({});
     setRevealedById({});
     setShowAllById({});
     try {
@@ -346,10 +348,44 @@ export const ListeningStudio: React.FC<Props> = ({
   const targetHanzi = useMemo(() => extractHanzi(targetText), [targetText]);
   const targetCharPinyin = useMemo(() => getHanziPinyinList(targetText), [targetText]);
 
-  const matchResult = useMemo(
-    () => checkDictationMatch(input, targetText, targetPinyin, difficulty !== 'hard'),
-    [input, targetText, targetPinyin, difficulty]
+  const lockedKey = `${activeId}::${isVideoMode ? 'video' : sourceMode}`;
+  const lockedMatched = useMemo(
+    () => new Set(lockedMatchedById[lockedKey] || []),
+    [lockedMatchedById, lockedKey]
   );
+
+  const matchResult = useMemo(
+    () =>
+      checkDictationMatch(
+        input,
+        targetText,
+        targetPinyin,
+        difficulty !== 'hard',
+        lockedMatched
+      ),
+    [input, targetText, targetPinyin, difficulty, lockedMatched]
+  );
+
+  // Lock newly matched character positions so clearing/editing the input never erases already-correct answers
+  useEffect(() => {
+    if (!activeId || matchResult.matchedChars.size === 0) return;
+    let hasNew = false;
+    matchResult.matchedChars.forEach((k) => {
+      if (!lockedMatched.has(k)) hasNew = true;
+    });
+    if (!hasNew) return;
+    setLockedMatchedById((prev) => {
+      const existing = new Set(prev[lockedKey] || []);
+      matchResult.matchedChars.forEach((k) => existing.add(k));
+      return { ...prev, [lockedKey]: Array.from(existing) };
+    });
+  }, [activeId, lockedKey, matchResult.matchedChars, lockedMatched]);
+
+  const effectiveMatchedChars = useMemo(() => {
+    const merged = new Set(lockedMatched);
+    matchResult.matchedChars.forEach((k) => merged.add(k));
+    return merged;
+  }, [lockedMatched, matchResult.matchedChars]);
 
   // Mark item completed when exact match achieved (does NOT auto-jump until user presses NEXT/Enter)
   useEffect(() => {
@@ -1076,7 +1112,7 @@ export const ListeningStudio: React.FC<Props> = ({
               for (let k = range.start; k < range.end; k++) {
                 const expected = targetHanzi[k] || '';
                 const charPy = targetCharPinyin[k] || '';
-                const isMatched = matchResult.isExact || matchResult.matchedChars.has(k);
+                const isMatched = matchResult.isExact || effectiveMatchedChars.has(k);
                 if (isMatched) {
                   charStates.push({
                     display: expected,

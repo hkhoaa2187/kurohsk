@@ -99,7 +99,8 @@ export function checkDictationMatch(
   userInput: string,
   targetSentence: string,
   targetPinyin: string,
-  allowPinyin: boolean
+  allowPinyin: boolean,
+  alreadyMatched?: Set<number>
 ): { matchedChars: Set<number>; isExact: boolean; ratio: number } {
   const targetHanzi = extractHanzi(targetSentence);
   const inputHanzi = extractHanzi(userInput);
@@ -112,6 +113,7 @@ export function checkDictationMatch(
   // Order-independent greedy longest-contiguous-substring matching:
   // Users can type any part of the sentence (e.g. the second half first, or phrases in any order)
   // and matching characters light up at their true positions while untyped parts stay masked.
+  // When two candidate spans have the same length, prefer the one covering more unlocked positions.
   const tLen = targetHanzi.length;
   const iLen = inputHanzi.length;
   const targetUsed = new Array<boolean>(tLen).fill(false);
@@ -119,6 +121,7 @@ export function checkDictationMatch(
 
   while (true) {
     let bestLen = 0;
+    let bestNewCount = -1;
     let bestT = -1;
     let bestI = -1;
 
@@ -127,6 +130,7 @@ export function checkDictationMatch(
       for (let t = 0; t < tLen; t++) {
         if (targetUsed[t] || inputHanzi[i] !== targetHanzi[t]) continue;
         let len = 1;
+        let newCount = alreadyMatched?.has(t) ? 0 : 1;
         while (
           i + len < iLen &&
           t + len < tLen &&
@@ -134,10 +138,12 @@ export function checkDictationMatch(
           !targetUsed[t + len] &&
           inputHanzi[i + len] === targetHanzi[t + len]
         ) {
+          if (!alreadyMatched?.has(t + len)) newCount++;
           len++;
         }
-        if (len > bestLen) {
+        if (len > bestLen || (len === bestLen && newCount > bestNewCount)) {
           bestLen = len;
+          bestNewCount = newCount;
           bestT = t;
           bestI = i;
         }
@@ -152,7 +158,10 @@ export function checkDictationMatch(
     }
   }
 
-  const hanziComplete = matchedChars.size === tLen;
+  const effectiveSize = alreadyMatched
+    ? new Set([...alreadyMatched, ...matchedChars]).size
+    : matchedChars.size;
+  const hanziComplete = effectiveSize === tLen;
   let pinyinExact = false;
   if (allowPinyin && !hanziComplete) {
     const normInput = normalizePinyin(userInput);
@@ -166,6 +175,6 @@ export function checkDictationMatch(
   return {
     matchedChars,
     isExact: hanziComplete || pinyinExact,
-    ratio: matchedChars.size / tLen,
+    ratio: (pinyinExact ? tLen : effectiveSize) / tLen,
   };
 }
