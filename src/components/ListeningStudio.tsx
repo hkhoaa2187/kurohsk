@@ -5,7 +5,6 @@ import {
   Clock,
   Eye,
   EyeOff,
-  FileText,
   Headphones,
   Play,
   Pause,
@@ -15,7 +14,6 @@ import {
   CheckCircle2,
   Youtube,
   Keyboard,
-  Trash2,
 } from 'lucide-react';
 import {
   DictationDifficulty,
@@ -569,13 +567,6 @@ export const ListeningStudio: React.FC<Props> = ({
     setSrtDraft('');
   };
 
-  const handleClearSrt = () => {
-    if (!lessonVideo?.videoId) return;
-    saveSrt(lessonVideo.videoId, []);
-    setCustomSrtSegs([]);
-    setIdx(0);
-  };
-
   if (!currentWord && !activeSeg) {
     return <div className="card">Chưa có dữ liệu bài học.</div>;
   }
@@ -803,56 +794,6 @@ export const ListeningStudio: React.FC<Props> = ({
                 REPLAY
               </button>
             </div>
-
-            {isVideoMode && (
-              <div
-                style={{
-                  marginTop: 10,
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 10,
-                  padding: '8px 10px',
-                  fontSize: 11,
-                  color: 'var(--text-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                }}
-              >
-                <span>
-                  {customSrtSegs.length > 0
-                    ? `Đang dùng .SRT (${customSrtSegs.length} câu)`
-                    : videoTimeline
-                    ? `Mốc giây thực YouTube (${videoTimeline.segments.length} câu)`
-                    : `Tự chia đoạn 6 giây (tự dừng hết đoạn)`}
-                </span>
-                {customSrtSegs.length > 0 ? (
-                  <button
-                    className="eye-btn"
-                    title="Xóa phụ đề SRT"
-                    onClick={handleClearSrt}
-                    style={{ color: 'var(--coral)' }}
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setShowSrtModal(true)}
-                    style={{
-                      color: 'var(--amber)',
-                      fontWeight: 700,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    <FileText size={12} /> Nạp .SRT
-                  </button>
-                )}
-              </div>
-            )}
 
             {/* Progress & Playlist link */}
             <div
