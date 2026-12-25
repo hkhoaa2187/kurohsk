@@ -26,7 +26,7 @@ import {
   VocabItem,
 } from '../types';
 import { playAudio, stopAudio } from '../lib/audio';
-import { checkDictationMatch, extractHanzi, tokenizeSentence } from '../lib/text';
+import { checkDictationMatch, extractHanzi, getHanziPinyinList, tokenizeSentence } from '../lib/text';
 import { formatTime, loadYouTubeAPI, parseSrt, VideoSegment } from '../lib/youtube';
 import { KuroLogo } from './KuroLogo';
 
@@ -343,8 +343,8 @@ export const ListeningStudio: React.FC<Props> = ({
     });
   }, [chunks]);
 
-  const inputHanzi = useMemo(() => extractHanzi(input), [input]);
   const targetHanzi = useMemo(() => extractHanzi(targetText), [targetText]);
+  const targetCharPinyin = useMemo(() => getHanziPinyinList(targetText), [targetText]);
 
   const matchResult = useMemo(
     () => checkDictationMatch(input, targetText, targetPinyin, difficulty !== 'hard'),
@@ -1065,36 +1065,48 @@ export const ListeningStudio: React.FC<Props> = ({
               }
               const range = chunkCharRanges[cIdx];
               const isRevealed = showAll || revealedChunks.has(cIdx);
-              const charStates: { display: string; cls: string }[] = [];
-              let anyWrong = false;
+              const charStates: {
+                display: string;
+                cls: string;
+                pinyin: string;
+                showPinyin: boolean;
+              }[] = [];
               let allCorrect = range.end > range.start;
 
               for (let k = range.start; k < range.end; k++) {
                 const expected = targetHanzi[k] || '';
-                const typed = inputHanzi[k];
-                if (matchResult.isExact) {
-                  charStates.push({ display: expected, cls: 'char-ok' });
-                } else if (typed !== undefined) {
-                  if (typed === expected) {
-                    charStates.push({ display: expected, cls: 'char-ok' });
-                  } else {
-                    anyWrong = true;
-                    allCorrect = false;
-                    charStates.push({ display: typed, cls: 'char-err' });
-                  }
+                const charPy = targetCharPinyin[k] || '';
+                const isMatched = matchResult.isExact || matchResult.matchedChars.has(k);
+                if (isMatched) {
+                  charStates.push({
+                    display: expected,
+                    cls: 'char-ok',
+                    pinyin: charPy,
+                    showPinyin: true,
+                  });
                 } else {
                   allCorrect = false;
                   if (isRevealed) {
-                    charStates.push({ display: expected, cls: 'char-hint' });
+                    charStates.push({
+                      display: expected,
+                      cls: 'char-hint',
+                      pinyin: charPy,
+                      showPinyin: true,
+                    });
                   } else {
-                    charStates.push({ display: '•', cls: 'char-dot' });
+                    charStates.push({
+                      display: '•',
+                      cls: 'char-dot',
+                      pinyin: charPy,
+                      showPinyin: false,
+                    });
                   }
                 }
               }
 
-              const chipStatus = anyWrong
-                ? 'wrong'
-                : allCorrect
+              const anyPinyinVisible = charStates.some((cs) => cs.showPinyin && cs.pinyin);
+
+              const chipStatus = allCorrect
                 ? 'matched'
                 : isRevealed
                 ? 'revealed'
@@ -1111,8 +1123,13 @@ export const ListeningStudio: React.FC<Props> = ({
                   </button>
                   <div className={`word-chip hanzi ${chipStatus}`}>
                     {charStates.map((cs, ci) => (
-                      <span key={ci} className={cs.cls}>
-                        {cs.display}
+                      <span key={ci} className="word-char-unit">
+                        <span className={`word-char-glyph ${cs.cls}`}>{cs.display}</span>
+                        {anyPinyinVisible && (
+                          <span className={`word-char-py ${cs.cls}`}>
+                            {cs.showPinyin ? cs.pinyin : '\u00A0'}
+                          </span>
+                        )}
                       </span>
                     ))}
                   </div>

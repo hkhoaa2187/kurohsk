@@ -1,3 +1,5 @@
+import { pinyin } from 'pinyin-pro';
+
 const TONE_MAP: Record<string, string> = {
   ā: 'a', á: 'a', ǎ: 'a', à: 'a',
   ē: 'e', é: 'e', ě: 'e', è: 'e',
@@ -72,6 +74,22 @@ export function extractHanzi(str: string): string {
   return (str.match(/[\u4e00-\u9fff]/g) || []).join('');
 }
 
+/**
+ * Returns context-aware pinyin (with tone marks) for each Hanzi character in `sentence`.
+ * Output array length strictly matches `extractHanzi(sentence).length`.
+ */
+export function getHanziPinyinList(sentence: string): string[] {
+  if (!sentence) return [];
+  const all = pinyin(sentence, { type: 'array' });
+  const result: string[] = [];
+  for (let i = 0; i < sentence.length; i++) {
+    if (CJK_REGEX.test(sentence[i])) {
+      result.push(all[i] || '');
+    }
+  }
+  return result;
+}
+
 /** Normalize Pinyin string by stripping tones, punctuation, and spaces */
 export function normalizePinyin(str: string): string {
   return stripToneMarks(str).replace(/[^a-z0-9]/g, '');
@@ -91,31 +109,63 @@ export function checkDictationMatch(
     return { matchedChars, isExact: true, ratio: 1 };
   }
 
-  // Check Hanzi match (order-aware greedy matching so typing from start lights up chips cleanly)
-  let tIdx = 0;
-  for (let i = 0; i < inputHanzi.length && tIdx < targetHanzi.length; i++) {
-    const ch = inputHanzi[i];
-    const found = targetHanzi.indexOf(ch, tIdx);
-    if (found !== -1) {
-      matchedChars.add(found);
-      tIdx = found + 1;
+  // Order-independent greedy longest-contiguous-substring matching:
+  // Users can type any part of the sentence (e.g. the second half first, or phrases in any order)
+  // and matching characters light up at their true positions while untyped parts stay masked.
+  const tLen = targetHanzi.length;
+  const iLen = inputHanzi.length;
+  const targetUsed = new Array<boolean>(tLen).fill(false);
+  const inputUsed = new Array<boolean>(iLen).fill(false);
+
+  while (true) {
+    let bestLen = 0;
+    let bestT = -1;
+    let bestI = -1;
+
+    for (let i = 0; i < iLen; i++) {
+      if (inputUsed[i]) continue;
+      for (let t = 0; t < tLen; t++) {
+        if (targetUsed[t] || inputHanzi[i] !== targetHanzi[t]) continue;
+        let len = 1;
+        while (
+          i + len < iLen &&
+          t + len < tLen &&
+          !inputUsed[i + len] &&
+          !targetUsed[t + len] &&
+          inputHanzi[i + len] === targetHanzi[t + len]
+        ) {
+          len++;
+        }
+        if (len > bestLen) {
+          bestLen = len;
+          bestT = t;
+          bestI = i;
+        }
+      }
+    }
+
+    if (bestLen === 0) break;
+    for (let d = 0; d < bestLen; d++) {
+      targetUsed[bestT + d] = true;
+      inputUsed[bestI + d] = true;
+      matchedChars.add(bestT + d);
     }
   }
 
-  const hanziExact = inputHanzi === targetHanzi;
+  const hanziComplete = matchedChars.size === tLen;
   let pinyinExact = false;
-  if (allowPinyin && !hanziExact) {
+  if (allowPinyin && !hanziComplete) {
     const normInput = normalizePinyin(userInput);
     const normTarget = normalizePinyin(targetPinyin);
     if (normTarget.length > 0 && normInput === normTarget) {
       pinyinExact = true;
-      for (let k = 0; k < targetHanzi.length; k++) matchedChars.add(k);
+      for (let k = 0; k < tLen; k++) matchedChars.add(k);
     }
   }
 
   return {
     matchedChars,
-    isExact: hanziExact || pinyinExact,
-    ratio: matchedChars.size / targetHanzi.length,
+    isExact: hanziComplete || pinyinExact,
+    ratio: matchedChars.size / tLen,
   };
 }
