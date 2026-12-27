@@ -3403,22 +3403,30 @@ html.light .sky-arena {
 
 .ocean-surface {
   position: relative;
-  height: 82px;
-  background: linear-gradient(180deg, #1e3a5f 0%, #2563eb 100%);
+  height: 92px;
+  background: linear-gradient(180deg, #172554 0%, #1d4ed8 100%);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding-bottom: 6px;
+  padding-bottom: 14px;
+  color: #0c4a6e;
 }
 
 html.light .ocean-surface {
   background: linear-gradient(180deg, #bae6fd 0%, #38bdf8 100%);
+  color: #0284c7;
 }
 
 .ocean-boat-bob {
   position: relative;
   z-index: 3;
   animation: boatBob 2.8s ease-in-out infinite;
+  transition: transform 0.25s ease;
+}
+
+.ocean-boat-bob.boat-pulling {
+  animation: none;
+  transform: translateY(-6px) rotate(-6deg);
 }
 
 @keyframes boatBob {
@@ -3426,46 +3434,83 @@ html.light .ocean-surface {
   50% { transform: translateY(-4px) rotate(1.5deg); }
 }
 
-.ocean-wave-strip {
+.ocean-bobber-rig {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 10px;
-  background: repeating-radial-gradient(circle at 12px 10px, rgba(255, 255, 255, 0.35) 0 6px, transparent 7px 14px);
-  opacity: 0.7;
-}
-
-.ocean-cast-line {
-  position: absolute;
-  top: 26px;
-  left: calc(50% + 44px);
-  width: 2px;
-  background: rgba(255, 255, 255, 0.75);
-  z-index: 4;
+  top: 10px;
+  right: -12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   pointer-events: none;
-  transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ocean-cast-line.casting::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: -4px;
+.ocean-bobber-line {
+  width: 1.5px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.72);
+  transition: height 0.22s ease;
+}
+
+.ocean-bobber-rig.reeling .ocean-bobber-line {
+  height: 18px;
+}
+
+.ocean-bobber-float {
   width: 10px;
   height: 10px;
   border-radius: 99px;
-  background: #fef08a;
-  box-shadow: 0 0 10px #fef08a;
+  background: linear-gradient(180deg, #ef4444 50%, #ffffff 50%);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
+}
+
+.ocean-splash-burst {
+  position: absolute;
+  bottom: 14px;
+  left: calc(50% + 52px);
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.ocean-splash-burst span {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: #e0f2fe;
+  animation: splashUp 0.45s ease-out forwards;
+}
+
+.ocean-splash-burst span:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.ocean-splash-burst span:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+@keyframes splashUp {
+  0% { transform: translateY(0) scale(0.7); opacity: 1; }
+  100% { transform: translateY(-28px) scale(1.2); opacity: 0; }
+}
+
+.ocean-wave-svg {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  display: block;
+  z-index: 2;
 }
 
 .ocean-deep {
   position: relative;
-  padding: 14px 16px;
+  padding: 14px 20px 18px;
   background: linear-gradient(180deg, #0c4a6e 0%, #082f49 100%);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 html.light .ocean-deep {
@@ -3478,7 +3523,7 @@ html.light .ocean-deep {
   width: 8px;
   height: 8px;
   border-radius: 99px;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
   animation: bubbleRise 4.2s ease-in infinite;
   pointer-events: none;
 }
@@ -3486,7 +3531,7 @@ html.light .ocean-deep {
 @keyframes bubbleRise {
   0% { transform: translateY(0) scale(0.7); opacity: 0; }
   20% { opacity: 0.7; }
-  100% { transform: translateY(-210px) scale(1.2); opacity: 0; }
+  100% { transform: translateY(-220px) scale(1.2); opacity: 0; }
 }
 
 .ocean-fish-lane {
@@ -3501,17 +3546,38 @@ html.light .ocean-deep {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 20px 8px 14px;
+  padding: 8px 20px 8px 12px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.13);
   backdrop-filter: blur(4px);
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border: 1.5px solid rgba(255, 255, 255, 0.26);
   color: #ffffff;
-  transition: transform 0.25s ease, background 0.2s;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s, opacity 0.28s;
 }
 
 .ocean-fish-btn:hover {
   background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.fish-kbd-pill {
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.28);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .fish-kbd-pill {
+    display: none;
+  }
 }
 
 .ocean-fish-word {
@@ -3520,19 +3586,41 @@ html.light .ocean-deep {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
-.ocean-fish-btn.fish-glide-r {
-  animation: fishSwimA 4.2s ease-in-out infinite;
+.ocean-fish-btn.fish-glide-wide-r {
+  animation: fishSwimWideR 5.4s ease-in-out infinite;
 }
 
-.ocean-fish-btn.fish-glide-l {
-  animation: fishSwimB 4.6s ease-in-out infinite;
+.ocean-fish-btn.fish-glide-wide-l {
+  animation: fishSwimWideL 5.8s ease-in-out infinite;
 }
 
-.ocean-fish-btn.fish-reeled {
+@keyframes fishSwimWideR {
+  0%, 100% { transform: translateX(-110px) translateY(0); }
+  50% { transform: translateX(110px) translateY(-4px); }
+}
+
+@keyframes fishSwimWideL {
+  0%, 100% { transform: translateX(115px) translateY(0); }
+  50% { transform: translateX(-115px) translateY(4px); }
+}
+
+@media (max-width: 640px) {
+  @keyframes fishSwimWideR {
+    0%, 100% { transform: translateX(-34px); }
+    50% { transform: translateX(34px); }
+  }
+  @keyframes fishSwimWideL {
+    0%, 100% { transform: translateX(34px); }
+    50% { transform: translateX(-34px); }
+  }
+}
+
+.ocean-fish-btn.fish-reeled-up {
   animation: none !important;
-  transform: translateY(-48px) scale(1.12);
-  background: rgba(82, 196, 138, 0.45);
+  transform: translateY(-76px) scale(1.12);
+  background: rgba(82, 196, 138, 0.55);
   border-color: #86efac;
+  opacity: 0;
 }
 
 /* 3. NITRO ASPHALT RACETRACK */

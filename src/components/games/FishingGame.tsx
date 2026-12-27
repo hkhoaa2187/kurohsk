@@ -93,7 +93,7 @@ export const FishingGame: React.FC<Props> = ({
           setCaughtId(null);
           setCaughtRow(null);
         }
-      }, 620);
+      }, 650);
     } else {
       setCombo(0);
       setMistakes((m) => m + 1);
@@ -170,29 +170,47 @@ export const FishingGame: React.FC<Props> = ({
 
       {/* 2-Layer Ocean Stage */}
       <div className="ocean-stage">
-        {/* Layer 1: Surface with gentle wave & Kuro's boat */}
+        {/* Layer 1: Surface with smooth SVG wave & Kuro's boat + bobber */}
         <div className="ocean-surface">
-          <div className="ocean-boat-bob">
+          <div className={`ocean-boat-bob ${caughtRow !== null ? 'boat-pulling' : ''}`}>
             <OceanBoatSvg />
+            {/* Short fishing line + floating red/white bobber right on the water surface */}
+            <div className={`ocean-bobber-rig ${caughtRow !== null ? 'reeling' : ''}`} aria-hidden="true">
+              <span className="ocean-bobber-line" />
+              <span className="ocean-bobber-float" />
+            </div>
           </div>
-          <div className="ocean-wave-strip" aria-hidden="true" />
+
+          {caughtRow !== null && (
+            <div className="ocean-splash-burst" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+          )}
+
+          {/* Smooth SVG Wave Divider */}
+          <svg
+            className="ocean-wave-svg"
+            viewBox="0 0 1200 44"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M0,22 C150,42 300,2 450,22 C600,42 750,2 900,22 C1050,42 1150,12 1200,22 L1200,44 L0,44 Z"
+              fill="currentColor"
+            />
+          </svg>
         </div>
 
-        {/* Dynamic Casting Line */}
-        <div
-          className={`ocean-cast-line ${caughtRow !== null ? 'casting' : ''}`}
-          style={{
-            height: caughtRow !== null ? `${56 + caughtRow * 58}px` : '34px',
-          }}
-        />
-
-        {/* Layer 2: Deep Ocean with rising bubbles & 4 swimming SVG fish */}
+        {/* Layer 2: Deep Ocean with rising bubbles & 4 wide-swimming SVG fish */}
         <div className="ocean-deep">
           <div className="ocean-bubbles" aria-hidden="true">
-            <span style={{ left: '12%', animationDelay: '0s' }} />
-            <span style={{ left: '34%', animationDelay: '1.1s' }} />
-            <span style={{ left: '68%', animationDelay: '0.5s' }} />
-            <span style={{ left: '86%', animationDelay: '1.7s' }} />
+            <span style={{ left: '10%', animationDelay: '0s' }} />
+            <span style={{ left: '28%', animationDelay: '1.1s' }} />
+            <span style={{ left: '54%', animationDelay: '0.7s' }} />
+            <span style={{ left: '74%', animationDelay: '0.3s' }} />
+            <span style={{ left: '89%', animationDelay: '1.7s' }} />
           </div>
 
           {fishes.map((f, i) => {
@@ -202,13 +220,13 @@ export const FishingGame: React.FC<Props> = ({
               <div key={f.id} className="ocean-fish-lane">
                 <button
                   type="button"
-                  className={`ocean-fish-btn ${i % 2 === 0 ? 'fish-glide-r' : 'fish-glide-l'} ${
-                    caught ? 'fish-reeled' : ''
+                  className={`ocean-fish-btn ${i % 2 === 0 ? 'fish-glide-wide-r' : 'fish-glide-wide-l'} ${
+                    caught ? 'fish-reeled-up' : ''
                   }`}
-                  style={{ animationDelay: `${i * 0.55}s` }}
+                  style={{ animationDelay: `${i * 0.65}s` }}
                   onClick={() => handleCast(f, i)}
                 >
-                  <span className="kbd-corner-badge">{i + 1}</span>
+                  <span className="fish-kbd-pill">{i + 1}</span>
                   <FishSvg color={pal.color} accent={pal.accent} flip={i % 2 === 1} />
                   <span className="hanzi ocean-fish-word">{f.word}</span>
                 </button>
