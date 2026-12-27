@@ -112,26 +112,9 @@ export const PlaylistsView: React.FC<Props> = ({
         </div>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '340px minmax(0, 1fr)',
-          gap: 16,
-          alignItems: 'start',
-        }}
-      >
+      <div className="playlists-grid">
         {/* LEFT: Full Scrollable Lesson List */}
-        <div
-          className="card"
-          style={{
-            padding: 10,
-            maxHeight: 'calc(100vh - 185px)',
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 6,
-          }}
-        >
+        <div className="card playlists-list-col">
           {filteredVideos.map((v) => {
             const active = currentVideo?.videoId === v.videoId;
             return (
@@ -192,7 +175,7 @@ export const PlaylistsView: React.FC<Props> = ({
         </div>
 
         {/* RIGHT: Active Video Player */}
-        <div className="card" style={{ padding: 16 }}>
+        <div className="card playlists-player-col" style={{ padding: 16 }}>
           {currentVideo ? (
             <>
               <div

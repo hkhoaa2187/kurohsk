@@ -689,6 +689,19 @@ export function App() {
           </div>
 
           <div className="topbar-right">
+            <select
+              className="lesson-select mobile-hsk-select"
+              value={level}
+              onChange={(e) => handleSelectLevel(Number(e.target.value))}
+              aria-label="Chọn cấp HSK"
+            >
+              {[1, 2, 3, 4, 5, 6].map((lv) => (
+                <option key={lv} value={lv}>
+                  HSK {lv}
+                </option>
+              ))}
+            </select>
+
             <div className="level-pills">
               {[1, 2, 3, 4, 5, 6].map((lv) => (
                 <button

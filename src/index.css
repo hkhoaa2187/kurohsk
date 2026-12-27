@@ -1065,18 +1065,25 @@ html.light .content-area {
    ========================================================================== */
 
 .watch-studio {
-  max-width: 1440px;
+  width: 100%;
+  max-width: 1840px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 24px;
   align-items: start;
   padding-bottom: 24px;
 }
 
+@media (min-width: 1536px) {
+  .watch-studio {
+    grid-template-columns: minmax(0, 1fr) 450px;
+  }
+}
+
 .watch-studio.theater-mode {
   grid-template-columns: minmax(0, 1fr);
-  max-width: 1080px;
+  max-width: 1280px;
 }
 
 .watch-main-col {
@@ -1138,9 +1145,9 @@ html.light .content-area {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 11px 6px;
-  font-size: 12px;
+  gap: 6px;
+  padding: 13px 8px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-secondary);
   border-bottom: 2px solid transparent;
@@ -1176,16 +1183,35 @@ html.light .content-area {
 }
 
 .transcript-row-label {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
+.transcript-hanzi-text {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.transcript-pinyin-text {
+  font-size: 13.5px;
+  color: var(--amber);
+  margin-top: 3px;
+}
+
+.transcript-meaning-text {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+
 .transcript-unlocked-body {
-  padding-top: 2px;
+  padding-top: 3px;
 }
 
 .transcript-locked-label {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -1219,10 +1245,28 @@ html.light .content-area {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--border-subtle);
   transition: background 0.12s;
+}
+
+.study-vocab-hanzi {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.study-vocab-pinyin {
+  font-size: 13.5px;
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.study-vocab-meaning {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+  line-height: 1.45;
 }
 
 .study-vocab-row:hover {
@@ -1401,7 +1445,7 @@ html.light .content-area {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: 460px;
+  max-height: 56vh;
   background: #0b0a0a;
   overflow: hidden;
 }
@@ -1447,7 +1491,7 @@ html.light .content-area {
 }
 
 .cinema-dock-title {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text);
   overflow: hidden;
@@ -1459,22 +1503,22 @@ html.light .content-area {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-secondary);
-  margin-top: 2px;
+  margin-top: 3px;
   flex-wrap: wrap;
 }
 
 .cinema-dock-transport {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .cinema-play-btn {
-  padding: 7px 14px;
-  font-size: 13px;
+  padding: 8px 16px;
+  font-size: 13.5px;
 }
 
 .cinema-dock-shadowing {
@@ -1594,8 +1638,25 @@ html.light .xp-float-badge {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px 9px;
-  padding: 4px 0 2px;
+  gap: 12px 10px;
+  padding: 6px 0 4px;
+}
+
+.cinema-chips-wrap .word-chip {
+  min-width: 54px;
+  min-height: 54px;
+  padding: 8px 14px;
+  border-radius: 12px;
+}
+
+.cinema-chips-wrap .word-char-glyph {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.cinema-chips-wrap .word-char-py {
+  font-size: 13.5px;
+  margin-top: 3px;
 }
 
 .cinema-chip-col {
@@ -1725,13 +1786,13 @@ html.light .xp-float-badge {
 
 .cinema-textarea {
   width: 100%;
-  min-height: 86px;
+  min-height: 98px;
   resize: vertical;
   background: var(--bg-input);
   border: 1.5px solid var(--border);
   border-radius: 12px;
-  padding: 14px 16px;
-  font-size: 19px;
+  padding: 16px 18px;
+  font-size: 20px;
   line-height: 1.5;
   outline: none;
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
@@ -1847,305 +1908,151 @@ html.light .xp-float-badge {
   padding: 16px 16px 12px;
 }
 
-/* Mobile Responsive Cinema Studio */
-@media (max-width: 768px) {
-  /* ==========================================================================
-   YOUTUBE WATCH PAGE 2-COLUMN LISTENING STUDIO (Main Stage + Sticky Study Panel)
-   ========================================================================== */
-
-.watch-studio {
-  max-width: 1440px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 20px;
-  align-items: start;
-  padding-bottom: 24px;
-}
-
-.watch-studio.theater-mode {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 1080px;
-}
-
-.watch-main-col {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* Single-row Toolbar */
-.watch-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.watch-toolbar-left,
-.watch-toolbar-right {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-
-.mobile-study-drawer-btn {
+/* Mobile HSK Dropdown & Playlists Responsive Grid */
+.mobile-hsk-select {
   display: none;
 }
 
-.desktop-theater-btn {
-  display: inline-flex;
+.mobile-studio-header {
+  display: none;
 }
 
-/* Sticky 3-Tab Study Panel (Right Column) */
-.watch-study-panel {
-  position: sticky;
-  top: 4px;
-  height: calc(100vh - 96px);
-  min-height: 520px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.study-panel-tabs {
+.playlists-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-card);
-  flex-shrink: 0;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
 }
 
-.study-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 11px 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  border-bottom: 2px solid transparent;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-  white-space: nowrap;
-}
-
-.study-tab-btn:hover {
-  color: var(--text);
-  background: var(--bg-surface);
-}
-
-.study-tab-btn.active {
-  color: var(--coral);
-  border-bottom-color: var(--coral);
-  background: var(--bg-surface);
-  font-weight: 700;
-}
-
-.study-panel-scroll {
-  flex: 1;
+.playlists-list-col {
+  padding: 10px;
+  max-height: calc(100vh - 185px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  gap: 6px;
 }
 
-.transcript-row-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.transcript-row-label {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.transcript-unlocked-body {
-  padding-top: 2px;
-}
-
-.transcript-locked-label {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-/* Tab 2: Lesson Vocab inside Study Panel */
-.study-vocab-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-
-.study-vocab-search input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  font-size: 13px;
-}
-
-.study-vocab-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.study-vocab-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border-subtle);
-  transition: background 0.12s;
-}
-
-.study-vocab-row:hover {
-  background: var(--bg-card);
-}
-
-/* Tab 3: Lesson Notes */
-.study-notes-wrap {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 12px;
-  gap: 8px;
-}
-
-.study-notes-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.study-notes-textarea {
-  flex: 1;
-  width: 100%;
-  resize: none;
-  background: var(--bg-input);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
-  font-size: 13px;
-  line-height: 1.6;
-  outline: none;
-}
-
-.study-notes-textarea:focus {
-  border-color: var(--coral);
-}
-
-/* Subtle clean note (replaces harsh yellow/amber banner) */
-.cinema-subtle-note {
-  font-size: 12px;
-  color: var(--text-secondary);
-  background: var(--blue-soft);
-  padding: 7px 12px;
-  border-radius: 8px;
-  margin-top: 2px;
-  line-height: 1.45;
-}
-
-/* Ultra-compact Keyboard Shortcut Footer */
-.cinema-kbd-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-subtle);
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.cinema-kbd-footer kbd {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--bg-input);
-  border: 1px solid var(--border);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  margin-right: 3px;
-}
-
-@media (max-width: 1199px) {
-  .watch-studio {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 960px;
+@media (max-width: 960px) {
+  .playlists-grid {
+    grid-template-columns: 1fr;
   }
+  .playlists-player-col {
+    order: -1;
+  }
+  .playlists-list-col {
+    max-height: 46vh;
+  }
+}
 
-  .watch-study-panel {
+@media (max-width: 820px) {
+  .mobile-hsk-select {
+    display: inline-block;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+}
+
+/* Dedicated Mobile-First Zero-Scroll Listening Studio (<= 768px) */
+@media (max-width: 768px) {
+  .watch-toolbar {
     display: none;
   }
 
-  .desktop-theater-btn {
-    display: none;
-  }
-
-  .mobile-study-drawer-btn {
-    display: inline-flex;
-  }
-}
-
-.cinema-studio {
-    gap: 10px;
-  }
-
-  .cinema-video-frame {
-    max-height: 240px;
-  }
-
-  .cinema-control-dock {
-    padding: 10px 12px;
+  .mobile-studio-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
   }
 
+  .mobile-progress-tag {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .cinema-video-frame {
+    max-height: 205px;
+    transition: max-height 0.2s ease;
+  }
+
+  .cinema-video-frame.mobile-collapsed {
+    max-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .cinema-audio-stage {
+    padding: 10px 14px;
+  }
+
+  .watch-main-col {
+    gap: 8px;
+  }
+
+  .cinema-control-dock {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
   .cinema-dock-info {
-    flex-basis: 100%;
+    display: none;
   }
 
   .cinema-dock-transport {
-    width: 100%;
+    flex: 1;
     justify-content: space-between;
+    gap: 4px;
+  }
+
+  .cinema-play-btn {
+    padding: 7px 11px;
+    font-size: 12.5px;
   }
 
   .cinema-dock-shadowing {
-    width: 100%;
+    width: auto;
   }
 
   .shadowing-compact {
-    align-items: flex-start;
+    align-items: flex-end;
   }
 
   .cinema-dictation-card {
-    padding: 14px;
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .cinema-chips-wrap {
+    max-height: 108px;
+    overflow-y: auto;
+    gap: 6px;
+    padding: 2px 0;
+  }
+
+  .cinema-chips-wrap .word-chip {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 4px 8px;
+  }
+
+  .cinema-chips-wrap .word-char-glyph {
+    font-size: 17px;
+  }
+
+  .cinema-chips-wrap .word-char-py {
+    font-size: 11px;
   }
 
   .cinema-textarea {
     font-size: 17px;
-    padding: 12px;
-    min-height: 72px;
+    padding: 10px 12px;
+    min-height: 54px;
+  }
+
+  .cinema-kbd-footer {
+    display: none;
   }
 
   .mobile-only-hint {
@@ -2177,3 +2084,4 @@ html.light .xp-float-badge {
     to { transform: translateY(0); }
   }
 }
+

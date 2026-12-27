@@ -15,10 +15,13 @@ import {
   Play,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Star,
   Volume2,
   VolumeX,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   X,
   Youtube,
 } from 'lucide-react';
@@ -119,9 +122,11 @@ export const ListeningStudio: React.FC<Props> = ({
   );
   const [mistakesCount, setMistakesCount] = useState(0);
 
-  // Watch Page Right Study Panel & Theater Mode states
+  // Watch Page Right Study Panel, Theater Mode & Mobile Compact states
   const [theaterMode, setTheaterMode] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
+  const [mobileVideoCollapsed, setMobileVideoCollapsed] = useState(false);
   const [studyTab, setStudyTab] = useState<StudyTab>('transcript');
   const [vocabFilter, setVocabFilter] = useState('');
   const [lessonNote, setLessonNote] = useState('');
@@ -799,17 +804,17 @@ export const ListeningStudio: React.FC<Props> = ({
                       {isDone ? (
                         <div className="transcript-unlocked-body">
                           {hasZh && (
-                            <div className="hanzi" style={{ fontSize: 15, fontWeight: 600 }}>
+                            <div className="hanzi transcript-hanzi-text">
                               {seg.text}
                             </div>
                           )}
                           {segPinyin && (
-                            <div style={{ fontSize: 12, color: 'var(--amber)', marginTop: 2 }}>
+                            <div className="transcript-pinyin-text">
                               {segPinyin}
                             </div>
                           )}
                           {seg.meaning && (
-                            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                            <div className="transcript-meaning-text">
                               {seg.meaning}
                             </div>
                           )}
@@ -897,16 +902,16 @@ export const ListeningStudio: React.FC<Props> = ({
 
                       {isDone ? (
                         <div className="transcript-unlocked-body">
-                          <div className="hanzi" style={{ fontSize: 15, fontWeight: 600 }}>
+                          <div className="hanzi transcript-hanzi-text">
                             {sentence}
                           </div>
                           {py && (
-                            <div style={{ fontSize: 12, color: 'var(--amber)', marginTop: 2 }}>
+                            <div className="transcript-pinyin-text">
                               {py}
                             </div>
                           )}
                           {mean && (
-                            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                            <div className="transcript-meaning-text">
                               {mean}
                             </div>
                           )}
@@ -954,8 +959,8 @@ export const ListeningStudio: React.FC<Props> = ({
               {filteredLessonVocab.map((w) => (
                 <div key={w.id} className="study-vocab-row">
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-                      <span className="hanzi" style={{ fontSize: 17, fontWeight: 700 }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, flexWrap: 'wrap' }}>
+                      <span className="hanzi study-vocab-hanzi">
                         {w.word.split('').map((ch, ci) =>
                           onInspectHanzi && /[\u4e00-\u9fff]/.test(ch) ? (
                             <button
@@ -971,11 +976,11 @@ export const ListeningStudio: React.FC<Props> = ({
                           )
                         )}
                       </span>
-                      <span style={{ fontSize: 12, color: 'var(--amber)', fontWeight: 600 }}>
+                      <span className="study-vocab-pinyin">
                         {w.word_pinyin}
                       </span>
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                    <div className="study-vocab-meaning">
                       {w.meaning}
                       {w.am_han_viet && (
                         <span style={{ color: 'var(--text-muted)' }}> · {w.am_han_viet}</span>
@@ -1035,7 +1040,64 @@ export const ListeningStudio: React.FC<Props> = ({
     <div className={`watch-studio ${theaterMode ? 'theater-mode' : ''}`}>
       {/* LEFT COLUMN: MAIN STAGE */}
       <div className="watch-main-col">
-        {/* 1. SINGLE-ROW TOP TOOLBAR */}
+        {/* 1A. MOBILE COMPACT 1-LINE HEADER (<= 768px only) */}
+        <div className="mobile-studio-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+            {level > 0 && (
+              <select
+                className="lesson-select"
+                style={{ padding: '4px 8px', fontSize: 12 }}
+                value={bai}
+                onChange={(e) => onChangeLesson(Number(e.target.value))}
+                aria-label="Chọn bài học"
+              >
+                {lessons.map((b) => (
+                  <option key={b} value={b}>
+                    B{b}
+                  </option>
+                ))}
+              </select>
+            )}
+            <span className="mobile-progress-tag">
+              #{idx + 1}/{totalItems} · {progressPct}%
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {isVideoMode && (
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 32, height: 32 }}
+                onClick={() => setMobileVideoCollapsed((v) => !v)}
+                title={mobileVideoCollapsed ? 'Hiện khung Video' : 'Thu gọn Video để gõ thoáng'}
+                aria-label="Thu gọn hoặc hiện Video"
+              >
+                {mobileVideoCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon-btn"
+              style={{ width: 32, height: 32 }}
+              onClick={() => setMobileSettingsOpen(true)}
+              title="Cài đặt phòng nghe"
+              aria-label="Cài đặt phòng nghe"
+            >
+              <SlidersHorizontal size={15} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              style={{ padding: '5px 9px' }}
+              onClick={() => setMobileDrawerOpen(true)}
+            >
+              <List size={14} /> Bài
+            </button>
+          </div>
+        </div>
+
+        {/* 1B. DESKTOP/TABLET SINGLE-ROW TOP TOOLBAR (> 768px) */}
         <div className="watch-toolbar">
           <div className="watch-toolbar-left">
             {level > 0 && (
@@ -1219,7 +1281,7 @@ export const ListeningStudio: React.FC<Props> = ({
         {/* 2. HERO MEDIA STAGE + ATTACHED CONTROL DOCK */}
         <section className="cinema-media-shell">
           {isVideoMode && lessonVideo ? (
-            <div className="cinema-video-frame">
+            <div className={`cinema-video-frame ${mobileVideoCollapsed ? 'mobile-collapsed' : ''}`}>
               <div ref={ytHostRef} className="cinema-video-host" />
               <div
                 onClick={handleStartOrPause}
@@ -1644,6 +1706,139 @@ export const ListeningStudio: React.FC<Props> = ({
             </div>
             {renderStudyPanelContent(true)}
           </aside>
+        </div>
+      )}
+
+      {/* MOBILE SETTINGS BOTTOM SHEET (<= 768px) */}
+      {mobileSettingsOpen && (
+        <div
+          className="transcript-drawer-backdrop"
+          onClick={() => setMobileSettingsOpen(false)}
+        >
+          <div
+            className="transcript-drawer"
+            style={{ height: 'auto', maxHeight: '78vh', padding: 18, gap: 14 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontWeight: 800, fontSize: 15 }}>Cài đặt phòng Nghe Chép</div>
+              <button
+                className="icon-btn"
+                onClick={() => setMobileSettingsOpen(false)}
+                aria-label="Đóng"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {lessonVideo && (
+              <div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>Nguồn nghe</div>
+                <div className="level-pills" style={{ width: '100%' }}>
+                  <button
+                    className={`level-pill ${mediaView === 'video' ? 'active' : ''}`}
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      stopAudio();
+                      setIsPlaying(false);
+                      setMediaView('video');
+                    }}
+                  >
+                    Video bài khóa
+                  </button>
+                  <button
+                    className={`level-pill ${mediaView === 'audio' ? 'active' : ''}`}
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      ytPlayerRef.current?.pauseVideo?.();
+                      setYtPlaying(false);
+                      setMediaView('audio');
+                    }}
+                  >
+                    Audio MP3
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!isVideoMode && (
+              <div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>Chế độ Audio</div>
+                <div className="level-pills" style={{ width: '100%' }}>
+                  <button
+                    className={`level-pill ${sourceMode === 'example' ? 'active' : ''}`}
+                    style={{ flex: 1 }}
+                    onClick={() => setSourceMode('example')}
+                  >
+                    Câu ví dụ
+                  </button>
+                  <button
+                    className={`level-pill ${sourceMode === 'word' ? 'active' : ''}`}
+                    style={{ flex: 1 }}
+                    onClick={() => setSourceMode('word')}
+                  >
+                    Từ vựng đơn
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>Độ khó</div>
+              <div className="diff-tabs" style={{ width: '100%', display: 'flex' }}>
+                {(['easy', 'normal', 'hard'] as DictationDifficulty[]).map((d) => (
+                  <button
+                    key={d}
+                    className={`diff-tab ${difficulty === d ? `active ${d}` : ''}`}
+                    style={{ flex: 1 }}
+                    onClick={() => setDifficulty(d)}
+                  >
+                    {d === 'easy' ? 'Easy' : d === 'normal' ? 'Normal' : 'Hard'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn btn-ghost btn-sm" onClick={cycleSpeed}>
+                Tốc độ: <strong>{speed}x</strong>
+              </button>
+              <button
+                className={`btn btn-sm ${autoPlay ? 'btn-amber' : 'btn-ghost'}`}
+                onClick={() => setAutoPlay((v) => !v)}
+              >
+                <Headphones size={14} /> {autoPlay ? 'Tự phát: BẬT' : 'Tự phát: TẮT'}
+              </button>
+              <button
+                className={`btn btn-sm ${sfxEnabled ? 'btn-jade' : 'btn-ghost'}`}
+                onClick={toggleSfx}
+              >
+                {sfxEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />} Âm gõ
+              </button>
+              {isVideoMode && (
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setMobileSettingsOpen(false);
+                    setShowSrtModal(true);
+                  }}
+                >
+                  <FileText size={14} /> Nạp .SRT
+                </button>
+              )}
+              {playlistUrl && (
+                <a
+                  href={playlistUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-ghost btn-sm"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <Youtube size={14} color="var(--coral)" /> Playlist
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
