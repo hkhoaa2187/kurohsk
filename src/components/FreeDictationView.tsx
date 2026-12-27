@@ -146,7 +146,7 @@ export const FreeDictationView: React.FC<Props> = ({
                       alignItems: 'center',
                       gap: 5,
                       fontWeight: isSelected ? 700 : 500,
-                      color: isSelected ? 'var(--coral)' : 'var(--text)',
+                      color: 'var(--text)',
                     }}
                   >
                     <Headphones size={12} /> {v.title}

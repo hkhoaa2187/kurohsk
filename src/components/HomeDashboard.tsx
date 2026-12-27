@@ -123,23 +123,23 @@ export const HomeDashboard: React.FC<Props> = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 12 }}>
-          <div className="card" style={{ minWidth: 120, textAlign: 'center', padding: 14 }}>
+        <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ minWidth: 96, textAlign: 'center', padding: '6px 10px' }}>
             <Flame size={22} color="var(--amber)" style={{ margin: '0 auto 4px' }} />
             <div style={{ fontSize: 22, fontWeight: 800 }}>{stats.streak}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Ngày Streak</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Ngày Streak</div>
           </div>
-          <div className="card" style={{ minWidth: 120, textAlign: 'center', padding: 14 }}>
+          <div style={{ minWidth: 96, textAlign: 'center', padding: '6px 10px', borderLeft: '1px solid var(--border)' }}>
             <Target size={22} color="var(--coral)" style={{ margin: '0 auto 4px' }} />
             <div style={{ fontSize: 22, fontWeight: 800 }}>{goalPct}%</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               {stats.todayCount}/{stats.dailyGoal} hôm nay
             </div>
           </div>
-          <div className="card" style={{ minWidth: 120, textAlign: 'center', padding: 14 }}>
+          <div style={{ minWidth: 96, textAlign: 'center', padding: '6px 10px', borderLeft: '1px solid var(--border)' }}>
             <Sparkles size={22} color="var(--jade)" style={{ margin: '0 auto 4px' }} />
             <div style={{ fontSize: 22, fontWeight: 800 }}>{knownCount}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Từ đã thuộc</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Từ đã thuộc</div>
           </div>
         </div>
       </div>
@@ -282,8 +282,8 @@ export const HomeDashboard: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Level Overview + Lesson Grid */}
-      <div className="card">
+      {/* Level Overview + Lesson Grid (flat section container to avoid nested cards) */}
+      <section style={{ paddingTop: 4 }}>
         <div
           style={{
             display: 'flex',
@@ -372,7 +372,7 @@ export const HomeDashboard: React.FC<Props> = ({
             );
           })}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

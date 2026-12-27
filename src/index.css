@@ -10,11 +10,12 @@
   --border-subtle: rgba(255, 255, 255, 0.06);
 
   --text: #f3ece9;
-  --text-secondary: #b9ada8;
-  --text-muted: #847873;
+  --text-secondary: #c4b8b3;
+  --text-muted: #aba09a;
 
-  --coral: #e26d6d;
-  --coral-hover: #ec7c7c;
+  --coral: #ee8282;
+  --coral-solid: #c54848;
+  --coral-hover: #d45656;
   --coral-soft: rgba(226, 109, 109, 0.16);
 
   --amber: #f5a623;
@@ -45,8 +46,10 @@ html.light {
   --border-subtle: rgba(0, 0, 0, 0.06);
 
   --text: #251f1d;
-  --text-secondary: #5c504b;
-  --text-muted: #8c7e78;
+  --text-secondary: #524742;
+  --text-muted: #635752;
+  --coral: #c54848;
+  --coral-solid: #c54848;
   --shadow: 0 8px 24px rgba(37, 31, 29, 0.08);
 }
 
@@ -83,6 +86,12 @@ textarea,
 select {
   font-family: inherit;
   color: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 /* Custom subtle scrollbars */
@@ -208,11 +217,11 @@ select {
 
 .nav-badge {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 6px;
-  background: var(--coral);
+  background: var(--coral-solid);
   color: #fff;
   letter-spacing: 0.03em;
 }
@@ -379,7 +388,7 @@ select {
 }
 
 .level-pill.active {
-  background: var(--coral);
+  background: var(--coral-solid);
   color: #fff;
 }
 
@@ -422,7 +431,7 @@ select {
 }
 
 .btn-coral {
-  background: var(--coral);
+  background: var(--coral-solid);
   color: #fff;
 }
 .btn-coral:hover {
@@ -555,7 +564,7 @@ select {
 }
 
 .diff-tab.active.hard {
-  background: var(--coral);
+  background: var(--coral-solid);
   color: #fff;
 }
 
@@ -579,11 +588,8 @@ select {
 
 /* Dictation Textarea */
 .dictation-box {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 12px 14px;
-  margin-bottom: 14px;
+  padding: 2px 0 4px;
+  margin-bottom: 12px;
 }
 
 .dictation-box label {
@@ -741,37 +747,39 @@ select {
   padding-bottom: 11px;
 }
 
-/* Transcript Cards */
+/* Transcript Rows (flat list inside panel, no nested cards) */
 .transcript-list {
   flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 2px;
   padding-right: 4px;
 }
 
 .transcript-card {
-  background: var(--bg-card);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius);
-  padding: 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  padding: 10px 10px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background 0.15s, border-color 0.15s;
   text-align: left;
 }
 
 .transcript-card:hover {
-  border-color: var(--text-muted);
+  background: var(--bg-card);
 }
 
 .transcript-card.active {
-  border-color: var(--coral);
-  box-shadow: 0 0 0 1px rgba(226, 109, 109, 0.25);
+  background: var(--coral-soft);
+  border-left-color: var(--coral);
 }
 
 .transcript-card.done {
-  border-color: rgba(82, 196, 138, 0.45);
+  border-left-color: var(--jade);
 }
 
 .mini-dot-pill {
@@ -938,11 +946,9 @@ select {
 
 /* Free Shadowing Bar */
 .shadowing-bar {
-  background: var(--bg-card);
-  border: 1px dashed var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
+  border-top: 1px solid var(--border-subtle);
+  padding: 10px 0 4px;
+  margin-bottom: 10px;
 }
 
 /* Mobile Quick-Action Bar under Dictation Input */
