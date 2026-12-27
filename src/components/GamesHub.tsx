@@ -6,6 +6,11 @@ import { MemoryMatchGame } from './games/MemoryMatchGame';
 import { FallingCatchGame } from './games/FallingCatchGame';
 import { TurtleBossGame } from './games/TurtleBossGame';
 import { PinyinBlitzGame } from './games/PinyinBlitzGame';
+import { BalloonPopGame } from './games/BalloonPopGame';
+import { FishingGame } from './games/FishingGame';
+import { SpeedRaceGame } from './games/SpeedRaceGame';
+import { ContextFillGame } from './games/ContextFillGame';
+import { ToneSortGame } from './games/ToneSortGame';
 
 interface Props {
   level: number;
@@ -18,7 +23,17 @@ interface Props {
   onGameBonusXp: (xp: number) => void;
 }
 
-type HskGameId = 'sentence-builder' | 'memory-match' | 'falling-catch' | 'turtle-boss' | 'pinyin-blitz';
+type HskGameId =
+  | 'sentence-builder'
+  | 'memory-match'
+  | 'falling-catch'
+  | 'turtle-boss'
+  | 'pinyin-blitz'
+  | 'balloon-pop'
+  | 'fishing'
+  | 'speed-race'
+  | 'context-fill'
+  | 'tone-sort';
 type ScopeType = 'single' | 'cluster' | 'all-level';
 
 const GAME_CATALOG: {
@@ -42,7 +57,7 @@ const GAME_CATALOG: {
     icon: '🧠',
     title: 'Ghép Thẻ Trí Nhớ',
     tag: 'Nhớ mặt chữ',
-    desc: 'Lật từng cặp thẻ chữ Hán ↔ nghĩa Việt. Ghép khớp sẽ tự động phát audio phát âm bản ngữ và ghi nhớ vào SRS.',
+    desc: 'Lật từng cặp thẻ chữ Hán ↔ nghĩa Việt. Ghép khớp tự phát audio bản ngữ và ghi nhớ vào SRS.',
     accent: 'var(--jade)',
   },
   {
@@ -58,7 +73,7 @@ const GAME_CATALOG: {
     icon: '🐢',
     title: 'Đại Chiến Rùa Thần',
     tag: 'Đấu Boss Bot',
-    desc: 'Đấu tốc độ 10 vòng với Rùa Thần HSK! Trả lời nhanh trước khi thanh suy nghĩ của Rùa Thần chạy hết để hạ Boss.',
+    desc: 'Đấu tốc độ 10 vòng với Rùa Thần HSK! Trả lời nhanh trước khi thanh suy nghĩ của Rùa Thần chạy hết.',
     accent: 'var(--coral)',
   },
   {
@@ -67,6 +82,46 @@ const GAME_CATALOG: {
     title: 'Phản Xạ Thanh Điệu Pinyin',
     tag: 'Nghe & Pinyin',
     desc: 'Nghe phát âm bản ngữ và chọn chuẩn xác Pinyin + thanh điệu để nhân điểm Combo x2, x3, x4.',
+    accent: 'var(--amber)',
+  },
+  {
+    id: 'balloon-pop',
+    icon: '🎈',
+    title: 'Bắn Bóng Bay Từ Vựng',
+    tag: 'Nhận mặt chữ',
+    desc: '4 quả bóng bay chữ Hán bay lơ lửng — bắn nổ đúng quả khớp nghĩa Việt (3 tim, thưởng điểm theo tim còn lại).',
+    accent: 'var(--coral)',
+  },
+  {
+    id: 'fishing',
+    icon: '🎣',
+    title: 'Câu Cá Từ Vựng',
+    tag: 'Nghe & Chọn từ',
+    desc: 'Thả cần câu trúng chú cá mang chữ Hán khớp với nghĩa Việt đang bơi qua lại dưới hồ, tích chuỗi điểm thưởng.',
+    accent: 'var(--blue)',
+  },
+  {
+    id: 'speed-race',
+    icon: '🏎️',
+    title: 'Đường Đua Tốc Độ HSK',
+    tag: 'Đua xe vs Bot',
+    desc: 'Trả lời đúng 10 câu từ vựng để lái xe mèo Kuro vượt Xe Đối Thủ về đích đầu tiên!',
+    accent: 'var(--jade)',
+  },
+  {
+    id: 'context-fill',
+    icon: '💬',
+    title: 'Điền Khuyết Ngữ Cảnh',
+    tag: 'Đọc & Nghe câu',
+    desc: 'Nghe câu ví dụ HSK bị khuyết 1 từ, bấm loa nhỏ nghe thử từng đáp án rồi chọn từ điền chính xác.',
+    accent: 'var(--blue)',
+  },
+  {
+    id: 'tone-sort',
+    icon: '🐔',
+    title: 'Phân Loại 4 Thanh Điệu',
+    tag: 'Nghe thanh điệu',
+    desc: 'Nghe phát âm từ HSK và đưa âm tiết đầu tiên vào đúng chuồng Thanh 1, Thanh 2, Thanh 3 hoặc Thanh 4.',
     accent: 'var(--amber)',
   },
 ];
@@ -238,6 +293,55 @@ export const GamesHub: React.FC<Props> = ({
               bestKey={`kurohsk_best_pinyin-blitz_hsk${level}`}
             />
           )}
+          {activeGame === 'balloon-pop' && (
+            <BalloonPopGame
+              key={`${level}-${bai}-${scope}`}
+              words={activePool}
+              allLevelWords={allLevelWords}
+              onWordResult={onWordResult}
+              onFinishGame={handleFinishGame}
+              bestKey={`kurohsk_best_balloon-pop_hsk${level}`}
+            />
+          )}
+          {activeGame === 'fishing' && (
+            <FishingGame
+              key={`${level}-${bai}-${scope}`}
+              words={activePool}
+              allLevelWords={allLevelWords}
+              onWordResult={onWordResult}
+              onFinishGame={handleFinishGame}
+              bestKey={`kurohsk_best_fishing_hsk${level}`}
+            />
+          )}
+          {activeGame === 'speed-race' && (
+            <SpeedRaceGame
+              key={`${level}-${bai}-${scope}`}
+              words={activePool}
+              allLevelWords={allLevelWords}
+              onWordResult={onWordResult}
+              onFinishGame={handleFinishGame}
+              bestKey={`kurohsk_best_speed-race_hsk${level}`}
+            />
+          )}
+          {activeGame === 'context-fill' && (
+            <ContextFillGame
+              key={`${level}-${bai}-${scope}`}
+              words={activePool}
+              allLevelWords={allLevelWords}
+              onWordResult={onWordResult}
+              onFinishGame={handleFinishGame}
+              bestKey={`kurohsk_best_context-fill_hsk${level}`}
+            />
+          )}
+          {activeGame === 'tone-sort' && (
+            <ToneSortGame
+              key={`${level}-${bai}-${scope}`}
+              words={activePool}
+              onWordResult={onWordResult}
+              onFinishGame={handleFinishGame}
+              bestKey={`kurohsk_best_tone-sort_hsk${level}`}
+            />
+          )}
         </div>
       ) : (
         <>
@@ -245,11 +349,11 @@ export const GamesHub: React.FC<Props> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Gamepad2 size={20} color="var(--coral)" />
               <h2 style={{ fontSize: 20, fontWeight: 800 }}>
-                Đấu Trường Game HSK {level} ({scopeLabel} · {activePool.length} từ)
+                Đấu Trường Game HSK {level} (10 Trò Chơi · {scopeLabel} · {activePool.length} từ)
               </h2>
             </div>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
-              5 chế độ trò chơi tương tác thiết kế riêng cho kho 4,757 từ vựng &amp; 9,514 audio HSK 1–6. Chơi xong tự cộng XP, giữ Streak và cập nhật lịch ôn SRS!
+              10 chế độ trò chơi tương tác thiết kế riêng cho kho 4,757 từ vựng &amp; 9,514 audio HSK 1–6. Chơi xong tự cộng XP, giữ Streak và cập nhật lịch ôn SRS!
             </p>
           </div>
 

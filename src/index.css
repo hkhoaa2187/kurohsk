@@ -2738,3 +2738,154 @@ html.light .xp-float-badge {
   }
 }
 
+/* Balloon Pop Arena */
+.balloon-sky {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 22px 16px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 10%, rgba(90, 163, 240, 0.14), transparent 72%),
+    var(--bg-input);
+  border: 1px solid var(--border);
+  justify-items: center;
+}
+
+.balloon-btn {
+  position: relative;
+  min-width: 112px;
+  min-height: 92px;
+  padding: 14px 20px;
+  border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 800;
+  box-shadow: inset -6px -8px 16px rgba(0, 0, 0, 0.2), 0 8px 18px rgba(0, 0, 0, 0.18);
+  animation: balloonFloat 2.8s ease-in-out infinite;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.balloon-btn.popped {
+  transform: scale(1.35);
+  opacity: 0;
+}
+
+.balloon-knot {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 8px;
+  background: inherit;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+}
+
+@keyframes balloonFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-9px); }
+}
+
+/* Fishing Pond Arena */
+.fishing-pond {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(90, 163, 240, 0.12), rgba(14, 116, 69, 0.12)),
+    var(--bg-input);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.fish-swim-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+  padding: 10px 20px;
+  border-radius: 99px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  transition: transform 0.2s, border-color 0.2s, opacity 0.2s;
+}
+
+.fish-swim-btn:hover {
+  border-color: var(--blue);
+}
+
+.fish-swim-btn.swim-a {
+  animation: fishSwimA 3.6s ease-in-out infinite;
+}
+
+.fish-swim-btn.swim-b {
+  animation: fishSwimB 4.1s ease-in-out infinite;
+}
+
+.fish-swim-btn.caught {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+  transform: translateY(-16px) scale(1.08);
+}
+
+@keyframes fishSwimA {
+  0%, 100% { transform: translateX(-22px); }
+  50% { transform: translateX(22px); }
+}
+
+@keyframes fishSwimB {
+  0%, 100% { transform: translateX(24px); }
+  50% { transform: translateX(-24px); }
+}
+
+/* Speed Race Racetrack */
+.racetrack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+
+.race-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.race-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.race-track-bar {
+  position: relative;
+  height: 28px;
+  border-radius: 99px;
+  background: var(--bg-input);
+  border: 1px dashed var(--border);
+  overflow: hidden;
+}
+
+.race-car {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%) scaleX(-1);
+  font-size: 20px;
+  line-height: 1;
+  transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.race-flag {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--amber);
+}
+
