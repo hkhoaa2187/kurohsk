@@ -1,16 +1,29 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Gamepad2, Trophy } from 'lucide-react';
+import {
+  ArrowLeft,
+  AudioLines,
+  Brain,
+  Fish,
+  Flame,
+  Gamepad2,
+  Gauge,
+  Layers,
+  MessageCircle,
+  Puzzle,
+  Shield,
+  Sparkles,
+  Trophy,
+} from 'lucide-react';
 import { VocabItem } from '../types';
 import { SentenceBuilderGame } from './games/SentenceBuilderGame';
 import { MemoryMatchGame } from './games/MemoryMatchGame';
 import { FallingCatchGame } from './games/FallingCatchGame';
 import { TurtleBossGame } from './games/TurtleBossGame';
-import { PinyinBlitzGame } from './games/PinyinBlitzGame';
 import { BalloonPopGame } from './games/BalloonPopGame';
 import { FishingGame } from './games/FishingGame';
 import { SpeedRaceGame } from './games/SpeedRaceGame';
 import { ContextFillGame } from './games/ContextFillGame';
-import { ToneSortGame } from './games/ToneSortGame';
+import { ToneWaveGame } from './games/ToneWaveGame';
 
 interface Props {
   level: number;
@@ -24,105 +37,107 @@ interface Props {
 }
 
 type HskGameId =
-  | 'sentence-builder'
-  | 'memory-match'
-  | 'falling-catch'
-  | 'turtle-boss'
-  | 'pinyin-blitz'
   | 'balloon-pop'
   | 'fishing'
   | 'speed-race'
+  | 'turtle-boss'
   | 'context-fill'
-  | 'tone-sort';
+  | 'tone-wave'
+  | 'memory-match'
+  | 'sentence-builder'
+  | 'falling-catch';
+
 type ScopeType = 'single' | 'cluster' | 'all-level';
 
 const GAME_CATALOG: {
   id: HskGameId;
-  icon: string;
   title: string;
   tag: string;
   desc: string;
-  accent: string;
+  color: string;
+  bg: string;
+  icon: React.ReactNode;
 }[] = [
   {
-    id: 'sentence-builder',
-    icon: '🧩',
-    title: 'Ráp Câu Nghe HSK',
-    tag: 'Nghe & Ngữ pháp',
-    desc: 'Nghe câu ví dụ bản ngữ và chạm đúng thứ tự các mảnh chữ Hán (kèm mảnh gây nhiễu). Sai 2 lần tự gợi ý Pinyin.',
-    accent: 'var(--blue)',
-  },
-  {
-    id: 'memory-match',
-    icon: '🧠',
-    title: 'Ghép Thẻ Trí Nhớ',
-    tag: 'Nhớ mặt chữ',
-    desc: 'Lật từng cặp thẻ chữ Hán ↔ nghĩa Việt. Ghép khớp tự phát audio bản ngữ và ghi nhớ vào SRS.',
-    accent: 'var(--jade)',
-  },
-  {
-    id: 'falling-catch',
-    icon: '🍃',
-    title: 'Bắt Chữ Rơi (3 Mạng)',
-    tag: 'Phản xạ tốc độ',
-    desc: 'Từng thẻ chữ Hán rơi từ trên xuống — bấm "Bắt ngay!" đúng lúc khớp nghĩa Việt. Bắt càng nhanh điểm càng cao!',
-    accent: 'var(--amber)',
-  },
-  {
-    id: 'turtle-boss',
-    icon: '🐢',
-    title: 'Đại Chiến Rùa Thần',
-    tag: 'Đấu Boss Bot',
-    desc: 'Đấu tốc độ 10 vòng với Rùa Thần HSK! Trả lời nhanh trước khi thanh suy nghĩ của Rùa Thần chạy hết.',
-    accent: 'var(--coral)',
-  },
-  {
-    id: 'pinyin-blitz',
-    icon: '⚡',
-    title: 'Phản Xạ Thanh Điệu Pinyin',
-    tag: 'Nghe & Pinyin',
-    desc: 'Nghe phát âm bản ngữ và chọn chuẩn xác Pinyin + thanh điệu để nhân điểm Combo x2, x3, x4.',
-    accent: 'var(--amber)',
-  },
-  {
     id: 'balloon-pop',
-    icon: '🎈',
-    title: 'Bắn Bóng Bay Từ Vựng',
+    title: 'Bắn Bóng Bay Bầu Trời',
     tag: 'Nhận mặt chữ',
-    desc: '4 quả bóng bay chữ Hán bay lơ lửng — bắn nổ đúng quả khớp nghĩa Việt (3 tim, thưởng điểm theo tim còn lại).',
-    accent: 'var(--coral)',
+    desc: 'Bắn nổ đúng bóng bay chữ Hán đang trôi trên bầu trời hoàng hôn. Hỗ trợ phím 1–4 & chuỗi Combo.',
+    color: '#e25555',
+    bg: 'rgba(226, 85, 85, 0.14)',
+    icon: <Sparkles size={22} />,
   },
   {
     id: 'fishing',
-    icon: '🎣',
-    title: 'Câu Cá Từ Vựng',
+    title: 'Câu Cá Đại Dương',
     tag: 'Nghe & Chọn từ',
-    desc: 'Thả cần câu trúng chú cá mang chữ Hán khớp với nghĩa Việt đang bơi qua lại dưới hồ, tích chuỗi điểm thưởng.',
-    accent: 'var(--blue)',
+    desc: 'Thả dây câu từ thuyền mèo Kuro để kéo đúng chú cá chữ Hán đang bơi dưới lòng biển sâu.',
+    color: '#06b6d4',
+    bg: 'rgba(6, 182, 212, 0.14)',
+    icon: <Fish size={22} />,
   },
   {
     id: 'speed-race',
-    icon: '🏎️',
-    title: 'Đường Đua Tốc Độ HSK',
+    title: 'Đường Đua Nitro HSK',
     tag: 'Đua xe vs Bot',
-    desc: 'Trả lời đúng 10 câu từ vựng để lái xe mèo Kuro vượt Xe Đối Thủ về đích đầu tiên!',
-    accent: 'var(--jade)',
+    desc: 'Trả lời nhanh dưới 2 giây để kích hoạt lửa Turbo Boost, lái xe mèo Kuro vượt Bot về đích!',
+    color: '#f59e0b',
+    bg: 'rgba(245, 158, 11, 0.14)',
+    icon: <Gauge size={22} />,
+  },
+  {
+    id: 'turtle-boss',
+    title: 'Đại Chiến Boss Rùa Thần',
+    tag: 'Đấu Boss RPG',
+    desc: 'Chiến binh Kuro đấu phép cùng Boss Rùa Thần! Ra đòn chuẩn trước khi Boss tụ đầy thanh tấn công.',
+    color: '#ef4444',
+    bg: 'rgba(239, 68, 68, 0.14)',
+    icon: <Shield size={22} />,
   },
   {
     id: 'context-fill',
-    icon: '💬',
-    title: 'Điền Khuyết Ngữ Cảnh',
-    tag: 'Đọc & Nghe câu',
-    desc: 'Nghe câu ví dụ HSK bị khuyết 1 từ, bấm loa nhỏ nghe thử từng đáp án rồi chọn từ điền chính xác.',
-    accent: 'var(--blue)',
+    title: 'Điền Khuyết Hội Thoại',
+    tag: 'WeChat Style',
+    desc: 'Khung chat đối thoại sinh động — nghe thử từng chip từ vựng 3D rồi ghép đúng vào chỗ trống.',
+    color: '#10b981',
+    bg: 'rgba(16, 185, 129, 0.14)',
+    icon: <MessageCircle size={22} />,
   },
   {
-    id: 'tone-sort',
-    icon: '🐔',
-    title: 'Phân Loại 4 Thanh Điệu',
-    tag: 'Nghe thanh điệu',
-    desc: 'Nghe phát âm từ HSK và đưa âm tiết đầu tiên vào đúng chuồng Thanh 1, Thanh 2, Thanh 3 hoặc Thanh 4.',
-    accent: 'var(--amber)',
+    id: 'tone-wave',
+    title: 'Bắt Sóng Thanh Điệu',
+    tag: '2 chế độ · Pinyin',
+    desc: 'Nghe sóng âm lan tỏa & đoán đúng 4 đường cong Thanh điệu SVG hoặc chọn nhanh Pinyin chuẩn.',
+    color: '#8b5cf6',
+    bg: 'rgba(139, 92, 246, 0.14)',
+    icon: <AudioLines size={22} />,
+  },
+  {
+    id: 'memory-match',
+    title: 'Ghép Thẻ Trí Nhớ 3D',
+    tag: 'Lật thẻ 3D',
+    desc: 'Lật thẻ 3D mượt mà ghép cặp chữ Hán ↔ nghĩa Việt, tự đọc phát âm bản ngữ khi khớp cặp.',
+    color: '#3b82f6',
+    bg: 'rgba(59, 130, 246, 0.14)',
+    icon: <Brain size={22} />,
+  },
+  {
+    id: 'sentence-builder',
+    title: 'Ráp Câu Nghe HSK',
+    tag: 'Ngữ pháp 3D',
+    desc: 'Nghe câu ví dụ bản ngữ và chạm các viên gạch chữ Hán 3D kiểu Duolingo để ráp lại câu hoàn chỉnh.',
+    color: '#ec4899',
+    bg: 'rgba(236, 72, 153, 0.14)',
+    icon: <Puzzle size={22} />,
+  },
+  {
+    id: 'falling-catch',
+    title: 'Bắt Chữ Rơi (4 Làn)',
+    tag: 'Arcade Rhythm',
+    desc: 'Chạm trực tiếp chữ Hán đúng đang rơi trên 4 làn sao đêm (hoặc phím 1–4) trước khi chạm vạch laser!',
+    color: '#f97316',
+    bg: 'rgba(249, 115, 22, 0.14)',
+    icon: <Layers size={22} />,
   },
 ];
 
@@ -168,9 +183,9 @@ export const GamesHub: React.FC<Props> = ({
 
   const scopeLabel =
     scope === 'all-level'
-      ? `Ôn tổng HSK ${level}`
+      ? `Tổng HSK ${level}`
       : scope === 'cluster'
-      ? `Cụm Bài ${Math.max(1, bai - 2)}–${bai}`
+      ? `Bài ${Math.max(1, bai - 2)}–${bai}`
       : `Bài ${bai}`;
 
   const handleFinishGame = (score: number, bestKey: string) => {
@@ -180,15 +195,16 @@ export const GamesHub: React.FC<Props> = ({
   };
 
   const activeMeta = GAME_CATALOG.find((g) => g.id === activeGame);
+  const bestKeyFor = (id: HskGameId) => `kurohsk_best_${id}_hsk${level}`;
 
   return (
-    <div style={{ maxWidth: 960, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ maxWidth: 1020, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Top Bar: HSK Level, Lesson & Scope */}
       <div className="lesson-bar" style={{ marginBottom: 0 }}>
         <div className="breadcrumb" style={{ flexWrap: 'wrap', gap: 8 }}>
           {activeGame && (
             <button className="btn btn-ghost btn-sm" onClick={() => setActiveGame(null)}>
-              <ArrowLeft size={14} /> Chọn Game khác
+              <ArrowLeft size={14} /> Đấu trường
             </button>
           )}
           <span style={{ fontWeight: 700, color: 'var(--text)' }}>HSK {level}</span>
@@ -211,7 +227,7 @@ export const GamesHub: React.FC<Props> = ({
             className={`level-pill ${scope === 'single' ? 'active' : ''}`}
             onClick={() => setScope('single')}
           >
-            Riêng Bài {bai}
+            Bài {bai}
           </button>
           <button
             className={`level-pill ${scope === 'cluster' ? 'active' : ''}`}
@@ -231,70 +247,27 @@ export const GamesHub: React.FC<Props> = ({
       {activeGame && activeMeta ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <div style={{ fontWeight: 800, fontSize: 18 }}>
-              {activeMeta.icon} {activeMeta.title} ·{' '}
-              <span style={{ color: 'var(--amber)' }}>HSK {level} ({scopeLabel})</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span
+                className="lobby-icon-badge"
+                style={{ width: 34, height: 34, color: activeMeta.color, background: activeMeta.bg }}
+              >
+                {activeMeta.icon}
+              </span>
+              <div style={{ fontWeight: 800, fontSize: 18 }}>
+                {activeMeta.title} ·{' '}
+                <span style={{ color: 'var(--amber)' }}>HSK {level} ({scopeLabel})</span>
+              </div>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               <Trophy size={14} color="var(--amber)" />
               Kỷ lục HSK {level}:{' '}
               <strong style={{ color: 'var(--text)' }}>
-                {getBestScore(`kurohsk_best_${activeGame}_hsk${level}`)} điểm
+                {getBestScore(bestKeyFor(activeGame))} điểm
               </strong>
             </div>
           </div>
 
-          {activeGame === 'sentence-builder' && (
-            <SentenceBuilderGame
-              key={`${level}-${bai}-${scope}`}
-              words={activePool}
-              allLevelWords={allLevelWords}
-              onWordResult={onWordResult}
-              onFinishGame={handleFinishGame}
-              bestKey={`kurohsk_best_sentence-builder_hsk${level}`}
-            />
-          )}
-          {activeGame === 'memory-match' && (
-            <MemoryMatchGame
-              key={`${level}-${bai}-${scope}`}
-              words={activePool}
-              onWordResult={onWordResult}
-              onFinishGame={handleFinishGame}
-              bestKey={`kurohsk_best_memory-match_hsk${level}`}
-            />
-          )}
-          {activeGame === 'falling-catch' && (
-            <FallingCatchGame
-              key={`${level}-${bai}-${scope}`}
-              words={activePool}
-              allLevelWords={allLevelWords}
-              onWordResult={onWordResult}
-              onFinishGame={handleFinishGame}
-              bestKey={`kurohsk_best_falling-catch_hsk${level}`}
-            />
-          )}
-          {activeGame === 'turtle-boss' && (
-            <TurtleBossGame
-              key={`${level}-${bai}-${scope}`}
-              words={activePool}
-              allLevelWords={allLevelWords}
-              onWordResult={onWordResult}
-              onFinishGame={handleFinishGame}
-              bestKey={`kurohsk_best_turtle-boss_hsk${level}`}
-              prevBest={getBestScore(`kurohsk_best_turtle-boss_hsk${level}`)}
-              onBackToHub={() => setActiveGame(null)}
-            />
-          )}
-          {activeGame === 'pinyin-blitz' && (
-            <PinyinBlitzGame
-              key={`${level}-${bai}-${scope}`}
-              words={activePool}
-              allLevelWords={allLevelWords}
-              onWordResult={onWordResult}
-              onFinishGame={handleFinishGame}
-              bestKey={`kurohsk_best_pinyin-blitz_hsk${level}`}
-            />
-          )}
           {activeGame === 'balloon-pop' && (
             <BalloonPopGame
               key={`${level}-${bai}-${scope}`}
@@ -302,8 +275,8 @@ export const GamesHub: React.FC<Props> = ({
               allLevelWords={allLevelWords}
               onWordResult={onWordResult}
               onFinishGame={handleFinishGame}
-              bestKey={`kurohsk_best_balloon-pop_hsk${level}`}
-              prevBest={getBestScore(`kurohsk_best_balloon-pop_hsk${level}`)}
+              bestKey={bestKeyFor('balloon-pop')}
+              prevBest={getBestScore(bestKeyFor('balloon-pop'))}
               onBackToHub={() => setActiveGame(null)}
             />
           )}
@@ -314,8 +287,8 @@ export const GamesHub: React.FC<Props> = ({
               allLevelWords={allLevelWords}
               onWordResult={onWordResult}
               onFinishGame={handleFinishGame}
-              bestKey={`kurohsk_best_fishing_hsk${level}`}
-              prevBest={getBestScore(`kurohsk_best_fishing_hsk${level}`)}
+              bestKey={bestKeyFor('fishing')}
+              prevBest={getBestScore(bestKeyFor('fishing'))}
               onBackToHub={() => setActiveGame(null)}
             />
           )}
@@ -326,8 +299,20 @@ export const GamesHub: React.FC<Props> = ({
               allLevelWords={allLevelWords}
               onWordResult={onWordResult}
               onFinishGame={handleFinishGame}
-              bestKey={`kurohsk_best_speed-race_hsk${level}`}
-              prevBest={getBestScore(`kurohsk_best_speed-race_hsk${level}`)}
+              bestKey={bestKeyFor('speed-race')}
+              prevBest={getBestScore(bestKeyFor('speed-race'))}
+              onBackToHub={() => setActiveGame(null)}
+            />
+          )}
+          {activeGame === 'turtle-boss' && (
+            <TurtleBossGame
+              key={`${level}-${bai}-${scope}`}
+              words={activePool}
+              allLevelWords={allLevelWords}
+              onWordResult={onWordResult}
+              onFinishGame={handleFinishGame}
+              bestKey={bestKeyFor('turtle-boss')}
+              prevBest={getBestScore(bestKeyFor('turtle-boss'))}
               onBackToHub={() => setActiveGame(null)}
             />
           )}
@@ -338,59 +323,112 @@ export const GamesHub: React.FC<Props> = ({
               allLevelWords={allLevelWords}
               onWordResult={onWordResult}
               onFinishGame={handleFinishGame}
-              bestKey={`kurohsk_best_context-fill_hsk${level}`}
+              bestKey={bestKeyFor('context-fill')}
+              prevBest={getBestScore(bestKeyFor('context-fill'))}
+              onBackToHub={() => setActiveGame(null)}
             />
           )}
-          {activeGame === 'tone-sort' && (
-            <ToneSortGame
+          {activeGame === 'tone-wave' && (
+            <ToneWaveGame
+              key={`${level}-${bai}-${scope}`}
+              words={activePool}
+              allLevelWords={allLevelWords}
+              onWordResult={onWordResult}
+              onFinishGame={handleFinishGame}
+              bestKey={bestKeyFor('tone-wave')}
+              prevBest={getBestScore(bestKeyFor('tone-wave'))}
+              onBackToHub={() => setActiveGame(null)}
+            />
+          )}
+          {activeGame === 'memory-match' && (
+            <MemoryMatchGame
               key={`${level}-${bai}-${scope}`}
               words={activePool}
               onWordResult={onWordResult}
               onFinishGame={handleFinishGame}
-              bestKey={`kurohsk_best_tone-sort_hsk${level}`}
+              bestKey={bestKeyFor('memory-match')}
+              prevBest={getBestScore(bestKeyFor('memory-match'))}
+              onBackToHub={() => setActiveGame(null)}
+            />
+          )}
+          {activeGame === 'sentence-builder' && (
+            <SentenceBuilderGame
+              key={`${level}-${bai}-${scope}`}
+              words={activePool}
+              allLevelWords={allLevelWords}
+              onWordResult={onWordResult}
+              onFinishGame={handleFinishGame}
+              bestKey={bestKeyFor('sentence-builder')}
+              prevBest={getBestScore(bestKeyFor('sentence-builder'))}
+              onBackToHub={() => setActiveGame(null)}
+            />
+          )}
+          {activeGame === 'falling-catch' && (
+            <FallingCatchGame
+              key={`${level}-${bai}-${scope}`}
+              words={activePool}
+              allLevelWords={allLevelWords}
+              onWordResult={onWordResult}
+              onFinishGame={handleFinishGame}
+              bestKey={bestKeyFor('falling-catch')}
+              prevBest={getBestScore(bestKeyFor('falling-catch'))}
+              onBackToHub={() => setActiveGame(null)}
             />
           )}
         </div>
       ) : (
         <>
           <div className="card" style={{ padding: 18 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Gamepad2 size={20} color="var(--coral)" />
-              <h2 style={{ fontSize: 20, fontWeight: 800 }}>
-                Đấu Trường Game HSK {level} (10 Trò Chơi · {scopeLabel} · {activePool.length} từ)
-              </h2>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Gamepad2 size={20} color="var(--coral)" />
+                  <h2 style={{ fontSize: 20, fontWeight: 800 }}>
+                    Đấu Trường Game HSK {level} ({scopeLabel} · {activePool.length} từ)
+                  </h2>
+                </div>
+                <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
+                  9 trò chơi tương tác đồng bộ trực tiếp với kho 4,757 từ vựng &amp; 9,514 audio HSK 1–6 — hỗ trợ phím tắt 1–4, hiệu ứng SFX và tự cập nhật SRS.
+                </p>
+              </div>
+              <span className="hud-round-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <Flame size={13} color="var(--amber)" /> +20 XP / ván
+              </span>
             </div>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
-              10 chế độ trò chơi tương tác thiết kế riêng cho kho 4,757 từ vựng &amp; 9,514 audio HSK 1–6. Chơi xong tự cộng XP, giữ Streak và cập nhật lịch ôn SRS!
-            </p>
           </div>
 
-          <div className="games-grid" data-best-tick={bestTick}>
+          <div className="lobby-games-grid" data-best-tick={bestTick}>
             {GAME_CATALOG.map((g) => {
-              const best = getBestScore(`kurohsk_best_${g.id}_hsk${level}`);
+              const best = getBestScore(bestKeyFor(g.id));
               return (
                 <button
                   key={g.id}
-                  className="game-hub-card"
+                  type="button"
+                  className="lobby-game-card"
                   onClick={() => setActiveGame(g.id)}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                    <span className="game-hub-icon">{g.icon}</span>
-                    {best > 0 && (
-                      <span className="game-hub-mode">
-                        <Trophy size={11} style={{ display: 'inline', verticalAlign: '-1px' }} /> {best}
+                  <div className="lobby-card-top">
+                    <span
+                      className="lobby-icon-badge"
+                      style={{ color: g.color, background: g.bg }}
+                    >
+                      {g.icon}
+                    </span>
+                    {best > 0 ? (
+                      <span className="lobby-best-pill">
+                        <Trophy size={12} /> {best}
                       </span>
+                    ) : (
+                      <span className="game-hub-tag">{g.tag}</span>
                     )}
                   </div>
-                  <div className="game-hub-title" style={{ fontSize: 16, marginTop: 4 }}>
-                    {g.title}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                    {g.desc}
-                  </div>
-                  <div className="game-hub-tags">
+                  <div className="lobby-card-title">{g.title}</div>
+                  <div className="lobby-card-desc">{g.desc}</div>
+                  <div className="lobby-card-footer">
                     <span className="game-hub-tag">{g.tag}</span>
-                    <span className="game-hub-mode">HSK {level}</span>
+                    <span className="lobby-play-cue" style={{ color: g.color }}>
+                      Chơi ngay →
+                    </span>
                   </div>
                 </button>
               );

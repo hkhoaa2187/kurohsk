@@ -3834,3 +3834,508 @@ html.light .ocean-deep {
   padding: 14px 16px;
 }
 
+/* ==========================================================================
+   LƯỢT 2/2 — WeChat Context, Tone Wave, 3D Memory Flip, Duolingo, 4-Lane Rhythm & Lobby
+   ========================================================================== */
+
+/* Lobby Cards with SVG Icon Badges */
+.lobby-games-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.lobby-game-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lobby-game-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--coral);
+  box-shadow: var(--shadow);
+}
+
+.lobby-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lobby-icon-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lobby-best-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.lobby-card-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.lobby-card-desc {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.48;
+  flex: 1;
+}
+
+.lobby-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.lobby-play-cue {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 5. WeChat Dialogue Context Style */
+.wechat-stage {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+
+.wechat-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.wechat-avatar {
+  flex-shrink: 0;
+}
+
+.wechat-bubble {
+  position: relative;
+  flex: 1;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border);
+  border-radius: 4px 16px 16px 16px;
+  padding: 14px 16px;
+  transition: border-color 0.25s, background 0.25s;
+}
+
+.wechat-bubble.filled-ok {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+}
+
+.wechat-sender {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.wechat-sentence {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.chat-blank-slot {
+  display: inline-block;
+  min-width: 56px;
+  text-align: center;
+  margin: 0 4px;
+  padding: 1px 10px;
+  border-radius: 8px;
+  background: var(--amber-soft);
+  border: 1.5px dashed var(--amber);
+  color: var(--amber);
+  animation: blankPulse 1.4s ease-in-out infinite;
+}
+
+.chat-blank-slot.filled {
+  animation: comboBounce 0.35s ease;
+  background: var(--jade);
+  border-style: solid;
+  border-color: var(--jade);
+  color: #10251a;
+}
+
+html.light .chat-blank-slot.filled {
+  color: #ffffff;
+}
+
+.chat-blank-slot.revealed {
+  animation: none;
+  border-style: solid;
+}
+
+@keyframes blankPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.45); }
+  50% { box-shadow: 0 0 0 5px rgba(245, 166, 35, 0); }
+}
+
+.wechat-pinyin {
+  font-size: 13px;
+  color: var(--amber);
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.wechat-meaning {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.wechat-choices-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .wechat-choices-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wechat-chip-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wechat-preview-spk {
+  flex-shrink: 0;
+}
+
+.wechat-word-chip {
+  flex: 1;
+  flex-direction: column;
+  padding: 12px 10px;
+}
+
+/* 6. Tone Wave Ripples & Pitch Contour Cards */
+.tone-wave-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 10px 0 4px;
+}
+
+.tone-ripple-btn {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #f59e0b, #e25555);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 22px rgba(226, 85, 85, 0.35);
+  transition: transform 0.15s ease;
+}
+
+.tone-ripple-btn:active {
+  transform: scale(0.94);
+}
+
+.ripple-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 99px;
+  border: 2.5px solid var(--amber);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tone-ripple-btn.speaking .ripple-ring.r1 {
+  animation: soundRipple 1.1s ease-out infinite;
+}
+
+.tone-ripple-btn.speaking .ripple-ring.r2 {
+  animation: soundRipple 1.1s ease-out 0.45s infinite;
+}
+
+@keyframes soundRipple {
+  0% { transform: scale(1); opacity: 0.75; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+.tone-contour-card {
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px;
+}
+
+/* 7. Real CSS 3D Memory Flip */
+.memory-grid-3d {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .memory-grid-3d {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.mem3d-slot {
+  perspective: 1000px;
+  height: 96px;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.mem3d-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mem3d-slot.flipped .mem3d-inner {
+  transform: rotateY(180deg);
+}
+
+.mem3d-slot.just-matched .mem3d-inner {
+  animation: comboBounce 0.4s ease;
+}
+
+.mem3d-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  text-align: center;
+}
+
+.mem3d-back {
+  background: radial-gradient(circle at 50% 30%, rgba(245, 166, 35, 0.14), transparent 70%),
+    var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-bottom-width: 4px;
+  color: var(--text-muted);
+}
+
+.mem3d-front {
+  transform: rotateY(180deg);
+  background: var(--bg-surface);
+  border: 2px solid var(--border);
+  gap: 3px;
+}
+
+.mem3d-front.side-hanzi {
+  border-color: var(--amber);
+}
+
+.mem3d-front.side-vi {
+  border-color: var(--blue);
+}
+
+.mem3d-slot.matched .mem3d-front {
+  background: var(--jade-soft);
+  border-color: var(--jade);
+  opacity: 0.72;
+}
+
+/* 8. Duolingo Sentence Builder 3D Tiles */
+.sb-answer-tray.tray-ok {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+}
+
+.sb-duo-tile {
+  padding: 8px 15px;
+  font-size: 18px;
+  border-radius: 12px;
+}
+
+.sb-duo-tile.used {
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.tile-slide-in {
+  animation: fadeInUp 0.18s ease-out;
+}
+
+.sb-audio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sb-mini-waves {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+
+.sb-mini-waves i {
+  display: block;
+  width: 3px;
+  height: 5px;
+  border-radius: 99px;
+  background: currentColor;
+}
+
+.sb-mini-waves.active i {
+  animation: wavePulse 0.55s ease-in-out infinite alternate;
+}
+
+.sb-mini-waves.active i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.sb-mini-waves.active i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* 9. 4-Lane Night-Sky Rhythm Falling Arena */
+.rhythm-4lane-arena {
+  position: relative;
+  height: 290px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: 16px;
+  background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 70%, #3b1322 100%);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.rhythm-lane {
+  position: relative;
+  border-right: 1px dashed rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.rhythm-lane:last-of-type {
+  border-right: none;
+}
+
+.rhythm-lane:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.rhythm-falling-tile {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 68px;
+  max-width: 92%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1e242b;
+  border: 2px solid #f59e0b;
+  border-bottom: 4px solid #d97706;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  z-index: 3;
+}
+
+.rhythm-falling-tile.tile-caught {
+  background: #52c48a;
+  color: #10251a;
+  border-color: #86efac;
+  transform: translateX(-50%) scale(1.25);
+  opacity: 0;
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+.rhythm-catch-burst {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 64px;
+  height: 64px;
+  border-radius: 99px;
+  border: 4px solid #fef08a;
+  box-shadow: 0 0 22px #52c48a;
+  animation: burstRing 0.32s ease-out forwards;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.rhythm-lane-key {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.rhythm-danger-laser {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 4px;
+  background: linear-gradient(90deg, #ef4444, #f97316, #ef4444);
+  box-shadow: 0 0 14px #ef4444;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .lobby-games-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rhythm-falling-tile {
+    font-size: 16px;
+    padding: 8px 6px;
+    min-width: 56px;
+  }
+}
+
