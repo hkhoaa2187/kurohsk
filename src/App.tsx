@@ -118,7 +118,19 @@ export function App() {
   const [level, setLevel] = useState<number>(initRoute.level);
   const [bai, setBai] = useState<number>(initRoute.bai);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => getSavedTheme());
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1440 && initRoute.section === 'listening') {
+      return false;
+    }
+    return true;
+  });
+
+  // Auto-collapse left sidebar on < 1440px when entering ListeningStudio to maximize 2-column Watch Page
+  useEffect(() => {
+    if (section === 'listening' && typeof window !== 'undefined' && window.innerWidth < 1440) {
+      setSidebarOpen(false);
+    }
+  }, [section]);
   const isPoppingRef = useRef<boolean>(false);
 
   const [meta, setMeta] = useState<HskMeta | null>(null);

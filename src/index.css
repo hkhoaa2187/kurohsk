@@ -35,7 +35,7 @@
 }
 
 html.light {
-  --bg-root: #f4f6f8;
+  --bg-root: #f4f6f9;
   --bg-sidebar: #ffffff;
   --bg-topbar: #ffffff;
   --bg-surface: #ffffff;
@@ -433,6 +433,12 @@ textarea::placeholder {
 }
 
 /* Content Area */
+html.light .content-area {
+  background-color: var(--bg-root);
+  background-image: radial-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
 .content-area {
   flex: 1;
   overflow-y: auto;
@@ -1054,6 +1060,265 @@ textarea::placeholder {
    CINEMA-FOCUS LISTENING STUDIO (Modern Studio Dark + Accessible Light Mode)
    ========================================================================== */
 
+/* ==========================================================================
+   YOUTUBE WATCH PAGE 2-COLUMN LISTENING STUDIO (Main Stage + Sticky Study Panel)
+   ========================================================================== */
+
+.watch-studio {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+  padding-bottom: 24px;
+}
+
+.watch-studio.theater-mode {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1080px;
+}
+
+.watch-main-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Single-row Toolbar */
+.watch-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.watch-toolbar-left,
+.watch-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.mobile-study-drawer-btn {
+  display: none;
+}
+
+.desktop-theater-btn {
+  display: inline-flex;
+}
+
+/* Sticky 3-Tab Study Panel (Right Column) */
+.watch-study-panel {
+  position: sticky;
+  top: 4px;
+  height: calc(100vh - 96px);
+  min-height: 520px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.study-panel-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.study-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 11px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+
+.study-tab-btn:hover {
+  color: var(--text);
+  background: var(--bg-surface);
+}
+
+.study-tab-btn.active {
+  color: var(--coral);
+  border-bottom-color: var(--coral);
+  background: var(--bg-surface);
+  font-weight: 700;
+}
+
+.study-panel-scroll {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.transcript-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.transcript-row-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.transcript-unlocked-body {
+  padding-top: 2px;
+}
+
+.transcript-locked-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Tab 2: Lesson Vocab inside Study Panel */
+.study-vocab-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.study-vocab-search input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+}
+
+.study-vocab-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.study-vocab-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.12s;
+}
+
+.study-vocab-row:hover {
+  background: var(--bg-card);
+}
+
+/* Tab 3: Lesson Notes */
+.study-notes-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 8px;
+}
+
+.study-notes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.study-notes-textarea {
+  flex: 1;
+  width: 100%;
+  resize: none;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  outline: none;
+}
+
+.study-notes-textarea:focus {
+  border-color: var(--coral);
+}
+
+/* Subtle clean note (replaces harsh yellow/amber banner) */
+.cinema-subtle-note {
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--blue-soft);
+  padding: 7px 12px;
+  border-radius: 8px;
+  margin-top: 2px;
+  line-height: 1.45;
+}
+
+/* Ultra-compact Keyboard Shortcut Footer */
+.cinema-kbd-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.cinema-kbd-footer kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-right: 3px;
+}
+
+@media (max-width: 1199px) {
+  .watch-studio {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 960px;
+  }
+
+  .watch-study-panel {
+    display: none;
+  }
+
+  .desktop-theater-btn {
+    display: none;
+  }
+
+  .mobile-study-drawer-btn {
+    display: inline-flex;
+  }
+}
+
 .cinema-studio {
   max-width: 920px;
   margin: 0 auto;
@@ -1584,7 +1849,266 @@ html.light .xp-float-badge {
 
 /* Mobile Responsive Cinema Studio */
 @media (max-width: 768px) {
-  .cinema-studio {
+  /* ==========================================================================
+   YOUTUBE WATCH PAGE 2-COLUMN LISTENING STUDIO (Main Stage + Sticky Study Panel)
+   ========================================================================== */
+
+.watch-studio {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+  padding-bottom: 24px;
+}
+
+.watch-studio.theater-mode {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1080px;
+}
+
+.watch-main-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Single-row Toolbar */
+.watch-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.watch-toolbar-left,
+.watch-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.mobile-study-drawer-btn {
+  display: none;
+}
+
+.desktop-theater-btn {
+  display: inline-flex;
+}
+
+/* Sticky 3-Tab Study Panel (Right Column) */
+.watch-study-panel {
+  position: sticky;
+  top: 4px;
+  height: calc(100vh - 96px);
+  min-height: 520px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.study-panel-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.study-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 11px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+
+.study-tab-btn:hover {
+  color: var(--text);
+  background: var(--bg-surface);
+}
+
+.study-tab-btn.active {
+  color: var(--coral);
+  border-bottom-color: var(--coral);
+  background: var(--bg-surface);
+  font-weight: 700;
+}
+
+.study-panel-scroll {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.transcript-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.transcript-row-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.transcript-unlocked-body {
+  padding-top: 2px;
+}
+
+.transcript-locked-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Tab 2: Lesson Vocab inside Study Panel */
+.study-vocab-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.study-vocab-search input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+}
+
+.study-vocab-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.study-vocab-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.12s;
+}
+
+.study-vocab-row:hover {
+  background: var(--bg-card);
+}
+
+/* Tab 3: Lesson Notes */
+.study-notes-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 8px;
+}
+
+.study-notes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.study-notes-textarea {
+  flex: 1;
+  width: 100%;
+  resize: none;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  outline: none;
+}
+
+.study-notes-textarea:focus {
+  border-color: var(--coral);
+}
+
+/* Subtle clean note (replaces harsh yellow/amber banner) */
+.cinema-subtle-note {
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--blue-soft);
+  padding: 7px 12px;
+  border-radius: 8px;
+  margin-top: 2px;
+  line-height: 1.45;
+}
+
+/* Ultra-compact Keyboard Shortcut Footer */
+.cinema-kbd-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.cinema-kbd-footer kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-right: 3px;
+}
+
+@media (max-width: 1199px) {
+  .watch-studio {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 960px;
+  }
+
+  .watch-study-panel {
+    display: none;
+  }
+
+  .desktop-theater-btn {
+    display: none;
+  }
+
+  .mobile-study-drawer-btn {
+    display: inline-flex;
+  }
+}
+
+.cinema-studio {
     gap: 10px;
   }
 
