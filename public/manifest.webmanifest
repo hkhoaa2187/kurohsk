@@ -1,7 +1,7 @@
 {
   "name": "KuroHSK · Học Tiếng Trung HSK 1–6",
   "short_name": "KuroHSK",
-  "description": "Nền tảng học & luyện Nghe Chép Chính Tả tiếng Trung HSK 1–6 miễn phí.",
+  "description": "Nền tảng học & luyện Nghe Chép Chính Tả tiếng Trung HSK 1–6.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1a1514",

@@ -131,7 +131,7 @@ export const ShadowingRecorder: React.FC<Props> = ({ targetText }) => {
     <div className="shadowing-bar">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          <Volume2 size={13} color="var(--amber)" /> Luyện nói (Shadowing miễn phí):
+          <Volume2 size={13} color="var(--amber)" /> Luyện nói (Shadowing):
         </span>
 
         {!recording ? (
