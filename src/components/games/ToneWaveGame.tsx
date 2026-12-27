@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { VocabItem } from '../../types';
 import { playAudio } from '../../lib/audio';
+import { extractHanzi, getHanziPinyinList } from '../../lib/text';
 import { playComboCorrect, playGameClick, playGameWrong, playVictoryFanfare } from '../../lib/sfx';
 import { GameHUD } from './GameHUD';
 import { GameResultModal, ScorePopOverlay } from './GameResultModal';
@@ -27,14 +28,27 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-function detectFirstTone(pinyin: string): 1 | 2 | 3 | 4 | null {
-  if (!pinyin) return null;
-  const firstSyllable = pinyin.trim().split(/[\s,;/]+/)[0] || '';
-  if (/[āēīōūǖ]/.test(firstSyllable)) return 1;
-  if (/[áéíóúǘ]/.test(firstSyllable)) return 2;
-  if (/[ǎěǐǒǔǚ]/.test(firstSyllable)) return 3;
-  if (/[àèìòùǜ]/.test(firstSyllable)) return 4;
-  return null;
+function detectSyllableTone(syllable: string): 1 | 2 | 3 | 4 | 0 {
+  if (/[āēīōūǖ]/.test(syllable)) return 1;
+  if (/[áéíóúǘ]/.test(syllable)) return 2;
+  if (/[ǎěǐǒǔǚ]/.test(syllable)) return 3;
+  if (/[àèìòùǜ]/.test(syllable)) return 4;
+  return 0; // neutral tone (thanh nhẹ)
+}
+
+interface CharToneInfo {
+  char: string;
+  pinyin: string;
+  tone: 1 | 2 | 3 | 4 | 0;
+}
+
+function analyzeWordTones(word: string): CharToneInfo[] {
+  const chars = extractHanzi(word).split('');
+  const pyList = getHanziPinyinList(word);
+  return chars.map((ch, i) => {
+    const py = pyList[i] || '';
+    return { char: ch, pinyin: py, tone: detectSyllableTone(py) };
+  });
 }
 
 const TONE_CARDS: {
@@ -62,12 +76,17 @@ export const ToneWaveGame: React.FC<Props> = ({
   const [mode, setMode] = useState<WaveMode>('tones');
   const [seed, setSeed] = useState(0);
   const [idx, setIdx] = useState(0);
+  const [charStep, setCharStep] = useState(0); // index into tonedIndices of current word
+  const [charHadError, setCharHadError] = useState(false);
+  const [wordLocked, setWordLocked] = useState(false);
+  const [wrongToneFlash, setWrongToneFlash] = useState<number | null>(null);
+  const [pickedPinyinId, setPickedPinyinId] = useState<string | null>(null);
+
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [pickedKey, setPickedKey] = useState<string | null>(null);
   const [screenShake, setScreenShake] = useState(false);
   const [scorePop, setScorePop] = useState<{ key: number; text: string; tone?: 'jade' | 'coral' | 'amber' } | null>(null);
   const [finished, setFinished] = useState(false);
@@ -75,13 +94,20 @@ export const ToneWaveGame: React.FC<Props> = ({
   const queue = useMemo(() => {
     const base =
       mode === 'tones'
-        ? words.filter((w) => detectFirstTone(w.word_pinyin) !== null)
+        ? words.filter((w) => analyzeWordTones(w.word).some((c) => c.tone !== 0))
         : words;
-    return shuffle(base).slice(0, Math.min(12, base.length));
+    return shuffle(base).slice(0, Math.min(10, base.length));
   }, [words, mode, seed]);
 
   const cur = queue[idx];
-  const curTone = cur ? detectFirstTone(cur.word_pinyin) : null;
+
+  const charInfos = useMemo(() => (cur ? analyzeWordTones(cur.word) : []), [cur?.word]);
+  const tonedPositions = useMemo(
+    () => charInfos.map((c, i) => (c.tone !== 0 ? i : -1)).filter((i) => i >= 0),
+    [charInfos]
+  );
+  const activeCharPos = tonedPositions[charStep] ?? -1;
+  const activeCharInfo = activeCharPos >= 0 ? charInfos[activeCharPos] : null;
 
   const pinyinOptions = useMemo(() => {
     if (!cur || mode !== 'pinyin') return [];
@@ -101,6 +127,11 @@ export const ToneWaveGame: React.FC<Props> = ({
 
   useEffect(() => {
     if (cur && !finished) {
+      setCharStep(0);
+      setCharHadError(false);
+      setWordLocked(false);
+      setWrongToneFlash(null);
+      setPickedPinyinId(null);
       playCurrent();
     }
   }, [cur?.id, finished, mode]);
@@ -110,17 +141,76 @@ export const ToneWaveGame: React.FC<Props> = ({
     playGameClick();
     setMode(m);
     setIdx(0);
+    setCharStep(0);
     setScore(0);
     setCombo(0);
     setMaxCombo(0);
     setMistakes(0);
-    setPickedKey(null);
+    setPickedPinyinId(null);
+    setWordLocked(false);
     setFinished(false);
   };
 
-  const handleGrade = (ok: boolean, key: string) => {
-    if (!cur || pickedKey || finished) return;
-    setPickedKey(key);
+  const advanceWord = (nextScore: number) => {
+    setTimeout(() => {
+      if (idx + 1 >= queue.length) {
+        setFinished(true);
+        playVictoryFanfare();
+        onFinishGame(nextScore, bestKey);
+      } else {
+        setIdx((i) => i + 1);
+      }
+    }, 560);
+  };
+
+  // Step-by-step tone grading for EVERY toned character of the word!
+  const handlePickTone = (tone: 1 | 2 | 3 | 4) => {
+    if (!cur || !activeCharInfo || wordLocked || finished) return;
+    if (tone === activeCharInfo.tone) {
+      const nextStep = charStep + 1;
+      if (nextStep >= tonedPositions.length) {
+        // Finished ALL characters in this word!
+        setWordLocked(true);
+        setCharStep(nextStep);
+        const clean = !charHadError;
+        const nc = clean ? combo + 1 : 0;
+        setCombo(nc);
+        setMaxCombo((m) => Math.max(m, nc));
+        const pts = (clean ? 80 : 40) + Math.min(4, nc) * 20;
+        const ns = score + pts;
+        setScore(ns);
+        setScorePop({ key: Date.now(), text: `+${pts} · ${cur.word_pinyin}`, tone: 'jade' });
+        onWordResult(cur.id, clean);
+        playComboCorrect(Math.max(1, nc));
+        advanceWord(ns);
+      } else {
+        // Advance highlight to next character in the same word!
+        setCharStep(nextStep);
+        playComboCorrect(charStep + 1);
+      }
+    } else {
+      setCharHadError(true);
+      setCombo(0);
+      setMistakes((m) => m + 1);
+      setWrongToneFlash(tone);
+      setScreenShake(true);
+      setScorePop({
+        key: Date.now(),
+        text: `Chữ "${activeCharInfo.char}" không phải Thanh ${tone}`,
+        tone: 'coral',
+      });
+      playGameWrong();
+      setTimeout(() => {
+        setWrongToneFlash(null);
+        setScreenShake(false);
+      }, 320);
+    }
+  };
+
+  const handlePickPinyin = (opt: VocabItem) => {
+    if (!cur || pickedPinyinId || finished) return;
+    setPickedPinyinId(opt.id);
+    const ok = opt.id === cur.id;
     onWordResult(cur.id, ok);
     let nextScore = score;
     if (ok) {
@@ -140,30 +230,19 @@ export const ToneWaveGame: React.FC<Props> = ({
       playGameWrong();
       setTimeout(() => setScreenShake(false), 280);
     }
-
-    setTimeout(() => {
-      if (idx + 1 >= queue.length) {
-        setFinished(true);
-        playVictoryFanfare();
-        onFinishGame(nextScore, bestKey);
-      } else {
-        setIdx((i) => i + 1);
-        setPickedKey(null);
-      }
-    }, 620);
+    advanceWord(nextScore);
   };
 
   useEffect(() => {
-    if (finished || pickedKey) return;
+    if (finished) return;
     const onKey = (e: KeyboardEvent) => {
       const n = Number(e.key);
       if (n >= 1 && n <= 4) {
         e.preventDefault();
-        if (mode === 'tones' && curTone) {
-          handleGrade(n === curTone, String(n));
-        } else if (mode === 'pinyin' && pinyinOptions[n - 1] && cur) {
-          const opt = pinyinOptions[n - 1];
-          handleGrade(opt.id === cur.id, opt.id);
+        if (mode === 'tones' && !wordLocked) {
+          handlePickTone(n as 1 | 2 | 3 | 4);
+        } else if (mode === 'pinyin' && !pickedPinyinId && pinyinOptions[n - 1]) {
+          handlePickPinyin(pinyinOptions[n - 1]);
         }
       } else if (e.code === 'Space') {
         e.preventDefault();
@@ -172,16 +251,18 @@ export const ToneWaveGame: React.FC<Props> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [finished, pickedKey, mode, curTone, pinyinOptions, cur?.id, combo, score, idx]);
+  }, [finished, mode, wordLocked, pickedPinyinId, pinyinOptions, cur?.id, charStep, activeCharInfo, combo, score, idx]);
 
   const restart = () => {
     setSeed((s) => s + 1);
     setIdx(0);
+    setCharStep(0);
     setScore(0);
     setCombo(0);
     setMaxCombo(0);
     setMistakes(0);
-    setPickedKey(null);
+    setPickedPinyinId(null);
+    setWordLocked(false);
     setFinished(false);
   };
 
@@ -190,7 +271,7 @@ export const ToneWaveGame: React.FC<Props> = ({
     return (
       <GameResultModal
         title="Bắt Sóng Chuẩn Xác!"
-        subtitle={`Chế độ ${mode === 'tones' ? '4 Thanh điệu' : 'Phản xạ Pinyin'} · Nhầm ${mistakes} câu`}
+        subtitle={`Chế độ ${mode === 'tones' ? '4 Thanh điệu từng chữ' : 'Phản xạ Pinyin'} · Nhầm ${mistakes} lần`}
         won
         score={score}
         prevBest={prevBest}
@@ -225,7 +306,7 @@ export const ToneWaveGame: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Center Circular Sound Wave Button */}
+      {/* Center Circular Sound Wave Button + Per-Character Highlight */}
       {cur && (
         <div className="tone-wave-center">
           <button
@@ -241,14 +322,62 @@ export const ToneWaveGame: React.FC<Props> = ({
 
           {mode === 'tones' ? (
             <>
-              <div className="hanzi" style={{ fontSize: 40, fontWeight: 800, marginTop: 10 }}>
-                {cur.word}
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 14, flexWrap: 'wrap' }}>
+                {charInfos.map((ci, pos) => {
+                  const isCurrent = pos === activeCharPos && !wordLocked;
+                  const toneOrderIdx = tonedPositions.indexOf(pos);
+                  const isDone = ci.tone === 0 || (toneOrderIdx >= 0 && toneOrderIdx < charStep);
+                  return (
+                    <div
+                      key={pos}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        minWidth: 54,
+                        padding: '6px 10px',
+                        borderRadius: 12,
+                        background: isCurrent
+                          ? 'var(--coral-soft)'
+                          : isDone
+                          ? 'var(--jade-soft)'
+                          : 'var(--bg-card)',
+                        border: `2px solid ${
+                          isCurrent ? 'var(--coral)' : isDone ? 'var(--jade)' : 'var(--border)'
+                        }`,
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 700,
+                          minHeight: 16,
+                          color: isDone ? 'var(--jade)' : isCurrent ? 'var(--coral)' : 'var(--text-muted)',
+                        }}
+                      >
+                        {isDone ? ci.pinyin : isCurrent ? '?' : '·'}
+                      </span>
+                      <span className="hanzi" style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.15 }}>
+                        {ci.char}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-              <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{cur.meaning}</div>
+
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 8 }}>
+                {cur.meaning}
+                {activeCharInfo && !wordLocked && (
+                  <span style={{ color: 'var(--coral)', fontWeight: 700, marginLeft: 8 }}>
+                    · Chọn thanh của chữ "{activeCharInfo.char}" ({charStep + 1}/{tonedPositions.length})
+                  </span>
+                )}
+              </div>
             </>
           ) : (
             <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 10 }}>
-              {pickedKey ? (
+              {pickedPinyinId ? (
                 <span>
                   <strong className="hanzi" style={{ fontSize: 22, color: 'var(--text)' }}>
                     {cur.word}
@@ -267,19 +396,14 @@ export const ToneWaveGame: React.FC<Props> = ({
       {mode === 'tones' ? (
         <div className="grid-2">
           {TONE_CARDS.map((t) => {
-            const isAns = curTone === t.tone;
-            const isPicked = pickedKey === String(t.tone);
-            let toneClass = 'btn-3d-cockpit';
-            if (pickedKey) {
-              if (isAns) toneClass = 'btn-3d-jade';
-              else if (isPicked) toneClass = 'btn-3d-coral';
-            }
+            const isWrong = wrongToneFlash === t.tone;
+            const toneClass = isWrong ? 'btn-3d-coral' : 'btn-3d-cockpit';
             return (
               <button
                 key={t.tone}
                 type="button"
-                disabled={!!pickedKey}
-                onClick={() => handleGrade(isAns, String(t.tone))}
+                disabled={wordLocked}
+                onClick={() => handlePickTone(t.tone)}
                 className={`btn-3d ${toneClass} tone-contour-card`}
               >
                 <span className="kbd-corner-badge">{t.tone}</span>
@@ -287,7 +411,7 @@ export const ToneWaveGame: React.FC<Props> = ({
                   <line x1="6" y1="42" x2="74" y2="42" stroke="var(--border)" strokeWidth="1.5" strokeDasharray="3 3" />
                   <path
                     d={t.path}
-                    stroke={pickedKey ? 'currentColor' : t.color}
+                    stroke={isWrong ? '#ffffff' : t.color}
                     strokeWidth="5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -303,9 +427,9 @@ export const ToneWaveGame: React.FC<Props> = ({
         <div className="grid-2">
           {pinyinOptions.map((opt, i) => {
             const isAns = cur && opt.id === cur.id;
-            const isPicked = pickedKey === opt.id;
+            const isPicked = pickedPinyinId === opt.id;
             let toneClass = 'btn-3d-cockpit';
-            if (pickedKey) {
+            if (pickedPinyinId) {
               if (isAns) toneClass = 'btn-3d-jade';
               else if (isPicked) toneClass = 'btn-3d-coral';
             }
@@ -313,8 +437,8 @@ export const ToneWaveGame: React.FC<Props> = ({
               <button
                 key={opt.id}
                 type="button"
-                disabled={!!pickedKey}
-                onClick={() => handleGrade(Boolean(isAns), opt.id)}
+                disabled={!!pickedPinyinId}
+                onClick={() => handlePickPinyin(opt)}
                 className={`btn-3d ${toneClass}`}
                 style={{ padding: '18px 16px', fontSize: 20 }}
               >
