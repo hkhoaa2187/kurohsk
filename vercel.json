@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!data/|assets/|kuro-cat\\.svg|manifest\\.webmanifest|sw\\.js).*)",
+      "source": "/((?!data/|games/|assets/|kuro-cat\\.svg|manifest\\.webmanifest|sw\\.js).*)",
       "destination": "/index.html"
     }
   ]

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Noi The Tri Nho Quyen 4 - Bai 1-3</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%80%84%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --pink:#5c6bc0; --blue:#29b6f6; --yellow:#ffca28; --green:#66bb6a;
+    --purple:#5e35b1; --bg1:#fff5f8; --bg2:#e8f7ff; --dark:#4a3b52;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html{ height:100%; }
+  body{
+    margin:0; font-family:'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    min-height:100vh; min-height:100dvh; color:var(--dark); overflow-x:hidden;
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  .screen{ display:none; padding:16px; max-width:640px; margin:0 auto; min-height:100vh; min-height:100dvh; width:100%; }
+  .screen.active{ display:flex; flex-direction:column; align-items:center; }
+  h1{ font-size:1.4rem; text-align:center; margin:10px 0 4px; color:var(--purple); }
+  .subtitle{ text-align:center; color:#8a7590; margin-bottom:18px; font-size:.95rem; }
+  .menu-btn{
+    width:100%; max-width:420px; padding:16px; margin:8px 0; border:none; border-radius:18px;
+    font-size:1.15rem; font-weight:700; cursor:pointer; color:#fff; box-shadow:0 5px 0 rgba(0,0,0,.15);
+  }
+  .menu-btn:active{ transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,.15); }
+  .b1{ background:var(--pink); } .b2{ background:var(--blue); }
+  .b3{ background:var(--green); } .b4{ background:var(--purple); }
+  .menuGrid{ width:100%; max-width:420px; display:flex; flex-direction:column; }
+  .menuGrid .menu-btn{ max-width:none; }
+  .topbar{
+    width:100%; max-width:560px; display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:14px; margin-top:34px; gap:8px;
+  }
+  .pill{ background:#fff; border-radius:20px; padding:6px 14px; font-weight:700; box-shadow:0 2px 6px rgba(0,0,0,.08); font-size:.9rem;}
+  .backBtn{ background:#fff; border:none; border-radius:14px; padding:8px 12px; font-weight:700; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.08);}
+  .hintText{ text-align:center; color:#8a7590; font-size:.85rem; margin-bottom:10px; }
+  .board{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; width:100%; max-width:560px; margin-bottom:16px; }
+  .cardBtn{
+    background:#fff; border:3px solid var(--blue); border-radius:16px; min-height:78px; padding:10px;
+    font-size:1.05rem; font-weight:700; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.1);
+    display:flex; align-items:center; justify-content:center; text-align:center;
+  }
+  .cardBtn.back{ background:linear-gradient(135deg,var(--blue),var(--purple)); color:#fff; font-size:1.8rem; }
+  .cardBtn:active{ transform:translateY(2px); box-shadow:none; }
+  .cardBtn.matched{ background:#e3f6e6; border-color:var(--green); opacity:.55; cursor:default; }
+  .cardBtn.wrongFlash{ background:#fde8ec; border-color:#e05370; }
+  .feedback{ min-height:30px; font-weight:800; font-size:1.1rem; margin-bottom:6px; text-align:center; }
+  .feedback.ok{ color:var(--green); }
+  .feedback.no{ color:#e05370; }
+  .starRow{ font-size:1.6rem; margin:14px 0; }
+  .bigEmoji{ font-size:4rem; margin:10px 0; }
+  .endCard{ text-align:center; background:#fff; border-radius:22px; padding:18px; box-shadow:0 8px 24px rgba(0,0,0,.08); max-width:520px; }
+  #fbBadge{
+    position:fixed; top:calc(8px + env(safe-area-inset-top,0px)); left:calc(8px + env(safe-area-inset-left,0px));
+    z-index:999; width:38px; height:38px; border-radius:50%;
+    background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.18); display:flex; align-items:center; justify-content:center;
+    text-decoration:none; opacity:.85; border:2px solid #1877f2;
+  }
+  #fbBadge:active{ opacity:1; }
+  #fbBadge svg{ width:20px; height:20px; }
+  footer.credit{ font-size:.7rem; color:#c3b4c9; margin-top:24px; text-align:center; padding-bottom:40px;}
+  @media (min-width:700px){
+    .screen{ max-width:760px; }
+    .board{ max-width:700px; grid-template-columns:repeat(4,1fr); }
+    .menuGrid{ max-width:680px; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .menuGrid .menu-btn{ margin:0; }
+    h1{ font-size:1.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<a id="fbBadge" href="https://www.facebook.com/revenge.third" target="_blank" rel="noopener" title="Cô giáo Thiên Bình - Mentor Tiếng Trung">
+  <svg viewBox="0 0 24 24"><path fill="#1877f2" d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12"/></svg>
+</a>
+
+<div class="screen active" id="menuScreen">
+  <h1>🧠 Nối Thẻ Trí Nhớ 记忆配对</h1>
+  <div class="subtitle">Quyển 4 · Bài 1–3 · Lật 2 thẻ, tìm đúng câu Hán khớp với nghĩa tiếng Việt!</div>
+  <div class="menuGrid">
+    <button class="menu-btn b1" onclick="startGame(1)">🔢 Số thật lớn</button>
+    <button class="menu-btn b2" onclick="startGame(2)">⏳ Học bao lâu rồi</button>
+    <button class="menu-btn b3" onclick="startGame(3)">🕗 Mấy giờ mở cửa</button>
+    <button class="menu-btn b4" onclick="startGame(0)">🌟 Ôn tập tổng hợp</button>
+  </div>
+  <footer class="credit">Mentor Tiếng Trung · Nối thẻ Quyển 4 Bài 1–3</footer>
+</div>
+
+<div class="screen" id="gameScreen">
+  <div class="topbar">
+    <button class="backBtn" onclick="goMenu()">⬅ Menu</button>
+    <div class="pill" id="progressPill">0 / 5 cặp</div>
+    <div class="pill" id="starPill">⭐ 0</div>
+  </div>
+  <div class="hintText">Chạm 2 thẻ: 1 thẻ chữ Hán + 1 thẻ nghĩa tiếng Việt khớp nhau nhé!</div>
+  <div class="feedback" id="feedback">&nbsp;</div>
+  <div class="board" id="board"></div>
+</div>
+
+<div class="screen" id="endScreen">
+  <div class="endCard">
+    <div class="bigEmoji" id="endEmoji">🎉</div>
+    <h1 id="endTitle">Giỏi quá!</h1>
+    <div class="starRow" id="endStars"></div>
+    <div id="endScoreText" style="margin-bottom:16px;font-weight:700;"></div>
+    <button class="menu-btn b3" onclick="replaySame()">🔁 Chơi lại</button>
+    <button class="menu-btn b4" onclick="goMenu()">🏠 Về Menu</button>
+  </div>
+</div>
+
+<script>
+const AUDIO_BASE = "../audio/";
+const PAIRS = [{"id": "q4_bai1-3_l1_s01", "lesson": 1, "zh": "我们有一百零八个学生。", "vi": "Trường mình có 108 học sinh.", "file": "yct4g1_l1_s01.mp3"}, {"id": "q4_bai1-3_l1_s02", "lesson": 1, "zh": "我们学校有一千八百多个学生。", "vi": "Trường mình có hơn 1800 học sinh.", "file": "yct4g1_l1_s02.mp3"}, {"id": "q4_bai1-3_l1_s03", "lesson": 1, "zh": "你们学校有多少个学生？", "vi": "Trường bạn có bao nhiêu học sinh?", "file": "yct4g1_l1_s03.mp3"}, {"id": "q4_bai1-3_l1_s04", "lesson": 1, "zh": "电脑和手机要一千二百块。", "vi": "Máy tính và điện thoại cần 1200 đồng.", "file": "yct4g1_l1_s04.mp3"}, {"id": "q4_bai1-3_l1_s05", "lesson": 1, "zh": "你有多少钱？", "vi": "Bạn có bao nhiêu tiền?", "file": "yct4g1_l1_s05.mp3"}, {"id": "q4_bai1-3_l2_s01", "lesson": 2, "zh": "你学汉语多长时间了？", "vi": "Bạn học tiếng Trung bao lâu rồi?", "file": "yct4g1_l2_s01.mp3"}, {"id": "q4_bai1-3_l2_s02", "lesson": 2, "zh": "一个半小时是90分钟。", "vi": "Một tiếng rưỡi là 90 phút.", "file": "yct4g1_l2_s02.mp3"}, {"id": "q4_bai1-3_l2_s03", "lesson": 2, "zh": "学汉语难不难？", "vi": "Học tiếng Trung khó không?", "file": "yct4g1_l2_s03.mp3"}, {"id": "q4_bai1-3_l2_s04", "lesson": 2, "zh": "这个题我不懂。", "vi": "Bài này mình không hiểu.", "file": "yct4g1_l2_s04.mp3"}, {"id": "q4_bai1-3_l2_s05", "lesson": 2, "zh": "你来北京多长时间了？", "vi": "Bạn đến Bắc Kinh bao lâu rồi?", "file": "yct4g1_l2_s05.mp3"}, {"id": "q4_bai1-3_l3_s01", "lesson": 3, "zh": "早上八点半就开门。", "vi": "Tám giờ rưỡi sáng đã mở cửa rồi.", "file": "yct4g1_l3_s01.mp3"}, {"id": "q4_bai1-3_l3_s02", "lesson": 3, "zh": "老虎杯子都卖完了。", "vi": "Cốc hình con hổ bán hết rồi.", "file": "yct4g1_l3_s02.mp3"}, {"id": "q4_bai1-3_l3_s03", "lesson": 3, "zh": "商店几点开门？", "vi": "Cửa hàng mấy giờ mở cửa?", "file": "yct4g1_l3_s03.mp3"}, {"id": "q4_bai1-3_l3_s04", "lesson": 3, "zh": "中午不关门，但是下午三点就关门。", "vi": "Trưa không đóng cửa, nhưng 3 giờ chiều là đóng cửa.", "file": "yct4g1_l3_s04.mp3"}, {"id": "q4_bai1-3_l3_s05", "lesson": 3, "zh": "门关上了。", "vi": "Cửa đã đóng rồi.", "file": "yct4g1_l3_s05.mp3"}];
+const LESSON_TITLE = {"1": "🔢 Số thật lớn", "2": "⏳ Học bao lâu rồi", "3": "🕗 Mấy giờ mở cửa"};
+
+let roundPairs = [];
+let cards = [];           // {uid, pairId, kind:'zh'|'vi', text, matched}
+let flipped = [];         // uids currently face-up (max 2)
+let matchedCount = 0;
+let stars = 0;
+let busy = false;
+let sessionId = 0;
+let playToken = 0;
+let currentLessonMode = 0;
+const audioEl = new Audio();
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goMenu(){ sessionId++; stopAllAudio(); show('menuScreen'); }
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+
+function startGame(lesson){
+  currentLessonMode = lesson;
+  sessionId++;
+  if(lesson===0){
+    roundPairs = shuffle(PAIRS.slice()).slice(0, Math.min(8, PAIRS.length));
+  } else {
+    roundPairs = PAIRS.filter(p=>p.lesson===lesson);
+  }
+  matchedCount = 0; stars = 0; flipped = []; busy = false;
+  let uidc = 0;
+  cards = [];
+  roundPairs.forEach(p=>{
+    cards.push({uid:'c'+(uidc++), pairId:p.id, kind:'zh', text:p.zh, matched:false});
+    cards.push({uid:'c'+(uidc++), pairId:p.id, kind:'vi', text:p.vi, matched:false});
+  });
+  cards = shuffle(cards);
+  show('gameScreen');
+  updateTop();
+  renderBoard();
+}
+function replaySame(){ startGame(currentLessonMode); }
+
+function updateTop(){
+  document.getElementById('progressPill').textContent = matchedCount+' / '+roundPairs.length+' cặp';
+  document.getElementById('starPill').textContent = '⭐ '+stars;
+}
+
+function renderBoard(){
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  cards.forEach(c=>{
+    const btn = document.createElement('button');
+    const isUp = c.matched || flipped.includes(c.uid);
+    btn.className = 'cardBtn' + (isUp ? '' : ' back') + (c.matched ? ' matched' : '');
+    btn.textContent = isUp ? c.text : '🀄';
+    btn.disabled = c.matched;
+    btn.onclick = ()=>flipCard(c.uid);
+    board.appendChild(btn);
+  });
+}
+
+function flipCard(uid){
+  if(busy) return;
+  const c = cards.find(x=>x.uid===uid);
+  if(!c || c.matched || flipped.includes(uid)) return;
+  flipped.push(uid);
+  renderBoard();
+  if(flipped.length < 2) return;
+
+  busy = true;
+  const [u1,u2] = flipped;
+  const c1 = cards.find(x=>x.uid===u1), c2 = cards.find(x=>x.uid===u2);
+  const fb = document.getElementById('feedback');
+
+  if(c1.pairId === c2.pairId && c1.kind !== c2.kind){
+    c1.matched = true; c2.matched = true;
+    matchedCount++;
+    stars++;
+    fb.textContent = '✅ Đúng cặp rồi!';
+    fb.className = 'feedback ok';
+    const pair = roundPairs.find(p=>p.id===c1.pairId);
+    updateTop();
+    renderBoard();
+    const sid = sessionId;
+    playSentence(pair.file, pair.zh, ()=>{
+      if(sid!==sessionId) return;
+      flipped = [];
+      busy = false;
+      if(matchedCount >= roundPairs.length){ setTimeout(()=>{ if(sid===sessionId) showEnd(); }, 400); }
+    });
+    setTimeout(()=>{ if(sid===sessionId && busy){ flipped=[]; busy=false; if(matchedCount>=roundPairs.length) showEnd(); } }, 4500);
+  } else {
+    fb.textContent = '❌ Chưa khớp, thử lại nhé!';
+    fb.className = 'feedback no';
+    const sid = sessionId;
+    setTimeout(()=>{
+      if(sid!==sessionId) return;
+      flipped = [];
+      busy = false;
+      renderBoard();
+    }, 900);
+  }
+}
+
+function stopAllAudio(){
+  try{ audioEl.pause(); }catch(e){}
+  if('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+function playSentence(file, zhText, onDone){
+  const token = ++playToken;
+  stopAllAudio();
+  let finished=false, fell=false;
+  const done=()=>{ if(finished||token!==playToken) return; finished=true; if(onDone) onDone(); };
+  const fallback=()=>{ if(fell||token!==playToken) return; fell=true; speakFallback(zhText, done); };
+  audioEl.onended = done;
+  audioEl.onerror = fallback;
+  audioEl.src = AUDIO_BASE + file;
+  const p = audioEl.play();
+  if(p && p.catch) p.catch(fallback);
+}
+function speakFallback(text, done){
+  if(!('speechSynthesis' in window)){ if(done) setTimeout(done,1200); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='zh-CN'; u.rate=0.85;
+  u.onend=()=>{ if(done) done(); };
+  u.onerror=()=>{ if(done) done(); };
+  window.speechSynthesis.speak(u);
+}
+
+function showEnd(){
+  show('endScreen');
+  const total = roundPairs.length;
+  document.getElementById('endEmoji').textContent = '🏆';
+  document.getElementById('endTitle').textContent = 'Xuất sắc!';
+  document.getElementById('endStars').textContent = '⭐'.repeat(stars);
+  document.getElementById('endScoreText').textContent = 'Nối đúng ' + stars + ' / ' + total + ' cặp';
+}
+</script>
+</body>
+</html>

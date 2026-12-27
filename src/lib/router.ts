@@ -14,6 +14,7 @@ const VALID_SECTIONS: NavSection[] = [
   'review',
   'playlists',
   'free-dictation',
+  'games',
 ];
 
 export function parseRoute(pathname: string): ParsedRoute {

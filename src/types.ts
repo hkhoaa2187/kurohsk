@@ -35,7 +35,8 @@ export type NavSection =
   | 'practice'
   | 'review'
   | 'playlists'
-  | 'free-dictation';
+  | 'free-dictation'
+  | 'games';
 
 export type DictationDifficulty = 'easy' | 'normal' | 'hard';
 

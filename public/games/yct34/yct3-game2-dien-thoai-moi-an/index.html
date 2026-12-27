@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Chon Cau Tra Loi Dung - Quyển 3 Bài 4-6</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%80%84%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --pink:#ff8a5c; --blue:#26a69a; --yellow:#ffd54f; --green:#66bb6a;
+    --purple:#ef6c9a; --bg1:#fff5f8; --bg2:#e8f7ff; --dark:#4a3b52;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html{ height:100%; }
+  body{
+    margin:0; font-family:'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    min-height:100vh; min-height:100dvh; color:var(--dark); overflow-x:hidden;
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  .screen{ display:none; padding:16px; max-width:640px; margin:0 auto; min-height:100vh; min-height:100dvh; width:100%; }
+  .screen.active{ display:flex; flex-direction:column; align-items:center; }
+  h1{ font-size:1.35rem; text-align:center; margin:10px 0 4px; color:var(--purple); }
+  .subtitle{ text-align:center; color:#8a7590; margin-bottom:18px; font-size:.95rem; }
+  .menu-btn{
+    width:100%; max-width:420px; padding:16px; margin:8px 0; border:none; border-radius:18px;
+    font-size:1.1rem; font-weight:700; cursor:pointer; color:#fff; box-shadow:0 5px 0 rgba(0,0,0,.15);
+  }
+  .menu-btn:active{ transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,.15); }
+  .b1{ background:var(--pink); } .b2{ background:var(--blue); }
+  .b3{ background:var(--green); } .b4{ background:var(--purple); }
+  .menuGrid{ width:100%; max-width:420px; display:flex; flex-direction:column; }
+  .menuGrid .menu-btn{ max-width:none; }
+  .topbar{
+    width:100%; max-width:520px; display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:10px; margin-top:34px; gap:8px;
+  }
+  .pill{ background:#fff; border-radius:20px; padding:6px 14px; font-weight:700; box-shadow:0 2px 6px rgba(0,0,0,.08); font-size:.9rem;}
+  .backBtn{ background:#fff; border:none; border-radius:14px; padding:8px 12px; font-weight:700; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.08);}
+  .card{
+    width:100%; max-width:520px; background:#fff; border-radius:22px; padding:18px;
+    box-shadow:0 8px 24px rgba(0,0,0,.08); margin-bottom:16px; text-align:center;
+  }
+  .promptVi{ font-size:1.02rem; color:#8a7590; margin-bottom:6px; }
+  .promptZh{ font-size:1.35rem; font-weight:800; margin-bottom:8px; }
+  .listenBtn{
+    background:var(--yellow); border:none; border-radius:50%; width:60px; height:60px; font-size:1.6rem;
+    cursor:pointer; box-shadow:0 4px 0 #e0b840;
+  }
+  .listenBtn:active{ transform:translateY(3px); box-shadow:none; }
+  .optList{ width:100%; max-width:520px; display:flex; flex-direction:column; gap:12px; margin-bottom:16px; }
+  .optRow{
+    display:flex; align-items:stretch; gap:8px;
+  }
+  .optBtn{
+    flex:1; background:#fff; border:3px solid var(--blue); border-radius:18px; padding:14px 16px; font-size:1.2rem;
+    font-weight:700; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.1); text-align:center;
+  }
+  .optBtn:active{ transform:translateY(2px); box-shadow:none; }
+  .optBtn.correct{ background:#e3f6e6; border-color:var(--green); }
+  .optBtn.wrong{ background:#fde8ec; border-color:#e05370; opacity:.7; }
+  .optBtn:disabled{ cursor:default; }
+  .miniPlay{
+    width:52px; background:var(--yellow); border:none; border-radius:14px; font-size:1.3rem; cursor:pointer;
+    box-shadow:0 4px 0 #e0b840;
+  }
+  .miniPlay:active{ transform:translateY(2px); box-shadow:none; }
+  .feedback{ min-height:30px; font-weight:800; font-size:1.1rem; margin-bottom:6px; text-align:center; }
+  .feedback.ok{ color:var(--green); }
+  .feedback.no{ color:#e05370; }
+  .feedback.hint{ color:#d98200; }
+  .shake{ animation:shake .35s; }
+  @keyframes shake{ 10%,90%{transform:translateX(-4px);} 20%,80%{transform:translateX(6px);}
+    30%,50%,70%{transform:translateX(-8px);} 40%,60%{transform:translateX(8px);} }
+  .pop{ animation:pop .35s; }
+  @keyframes pop{ 0%{transform:scale(1);} 50%{transform:scale(1.06);} 100%{transform:scale(1);} }
+  .starRow{ font-size:1.6rem; margin:14px 0; }
+  .bigEmoji{ font-size:4rem; margin:10px 0; }
+  .endCard{ text-align:center; }
+  #fbBadge{
+    position:fixed; top:calc(8px + env(safe-area-inset-top,0px)); left:calc(8px + env(safe-area-inset-left,0px));
+    z-index:999; width:38px; height:38px; border-radius:50%;
+    background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.18); display:flex; align-items:center; justify-content:center;
+    text-decoration:none; opacity:.85; border:2px solid #1877f2;
+  }
+  #fbBadge:active{ opacity:1; }
+  #fbBadge svg{ width:20px; height:20px; }
+  .pinyinHint{ font-size:.92rem; color:#9b8aa3; min-height:20px; margin-top:2px;}
+  footer.credit{ font-size:.7rem; color:#c3b4c9; margin-top:24px; text-align:center; padding-bottom:40px;}
+  @media (min-width:700px){
+    .screen{ max-width:760px; }
+    .card, .optList{ max-width:680px; }
+    .menuGrid{ max-width:680px; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .menuGrid .menu-btn{ margin:0; }
+    .promptZh{ font-size:1.6rem; }
+    h1{ font-size:1.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<a id="fbBadge" href="https://www.facebook.com/revenge.third" target="_blank" rel="noopener" title="Cô giáo Thiên Bình - Mentor Tiếng Trung">
+  <svg viewBox="0 0 24 24"><path fill="#1877f2" d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12"/></svg>
+</a>
+
+<div class="screen active" id="menuScreen">
+  <h1>💬 Chọn Câu Trả Lời Đúng 选对话</h1>
+  <div class="subtitle">Quyển 3 · Bài 4–6 · Nghe tình huống rồi chọn câu trả lời hợp lý nhất!</div>
+  <div class="menuGrid">
+    <button class="menu-btn b1" onclick="startGame(4)">📞 Alô, nghe điện thoại</button>
+    <button class="menu-btn b2" onclick="startGame(5)">🥟 Mời ăn thêm</button>
+    <button class="menu-btn b3" onclick="startGame(6)">👟 Tự làm được rồi</button>
+    <button class="menu-btn b4" onclick="startGame(0)">🌟 Ôn tập tổng hợp</button>
+  </div>
+  <footer class="credit">Mentor Tiếng Trung · Chọn câu trả lời Quyển 3 Bài 4-6</footer>
+</div>
+
+<div class="screen" id="gameScreen">
+  <div class="topbar">
+    <button class="backBtn" onclick="goMenu()">⬅ Menu</button>
+    <div class="pill" id="progressPill">1 / 5</div>
+    <div class="pill" id="starPill">⭐ 0</div>
+  </div>
+
+  <div class="card">
+    <div class="promptVi" id="promptVi">...</div>
+    <div class="promptZh" id="promptZh">...</div>
+    <button class="listenBtn" onclick="playPrompt()">🔊</button>
+  </div>
+
+  <div class="optList" id="optList"></div>
+  <div class="feedback" id="feedback"></div>
+  <div class="pinyinHint" id="pinyinHint"></div>
+</div>
+
+<div class="screen" id="endScreen">
+  <div class="card endCard">
+    <div class="bigEmoji" id="endEmoji">🎉</div>
+    <h1 id="endTitle">Giỏi quá!</h1>
+    <div class="starRow" id="endStars"></div>
+    <div id="endScoreText" style="margin-bottom:16px;font-weight:700;"></div>
+    <button class="menu-btn b3" onclick="replaySame()">🔁 Chơi lại</button>
+    <button class="menu-btn b4" onclick="goMenu()">🏠 Về Menu</button>
+  </div>
+</div>
+
+<script>
+const AUDIO_BASE = "../audio/";
+const ITEMS = [{"id": "g2_d01", "lesson": 4, "prompt_zh": "电话铃响了，你拿起电话，要先说什么？", "prompt_vi": "Chuông điện thoại reo, bạn nhấc máy lên, phải nói gì trước?", "prompt_pinyin": "diàn huà líng xiǎng le ， nǐ ná qǐ diàn huà ， yào xiān shuō shén me ？", "prompt_file": "yct3g2_d01.mp3", "correct": {"zh": "喂，您好！", "vi": "Alô, xin chào!", "file": "yct3g2_l4_s01.mp3"}, "decoys": [{"zh": "你妈妈是谁？", "vi": "Mẹ của bạn là ai?", "file": "yct3g2_l4_s03.mp3"}, {"zh": "我可以坐这儿吗？", "vi": "Cháu ngồi đây được không ạ?", "file": "yct3g2_l4_s05.mp3"}]}, {"id": "g2_d02", "lesson": 4, "prompt_zh": "你打电话找妈妈，你会怎么说？", "prompt_vi": "Bạn gọi điện tìm mẹ, bạn sẽ nói thế nào?", "prompt_pinyin": "nǐ dǎ diàn huà zhǎo mā mā ， nǐ huì zěn me shuō ？", "prompt_file": "yct3g2_d02.mp3", "correct": {"zh": "我找我妈妈。", "vi": "Cháu tìm mẹ ạ.", "file": "yct3g2_l4_s02.mp3"}, "decoys": [{"zh": "喂，您好！", "vi": "Alô, xin chào!", "file": "yct3g2_l4_s01.mp3"}, {"zh": "我有一个问题可以问您吗？", "vi": "Cháu có một câu hỏi, hỏi cô được không ạ?", "file": "yct3g2_l4_s04.mp3"}]}, {"id": "g2_d03", "lesson": 4, "prompt_zh": "你想问老师一个问题，要怎么说？", "prompt_vi": "Bạn muốn hỏi cô giáo một câu, bạn sẽ nói sao?", "prompt_pinyin": "nǐ xiǎng wèn lǎo shī yí gè wèn tí ， yào zěn me shuō ？", "prompt_file": "yct3g2_d03.mp3", "correct": {"zh": "我有一个问题可以问您吗？", "vi": "Cháu có một câu hỏi, hỏi cô được không ạ?", "file": "yct3g2_l4_s04.mp3"}, "decoys": [{"zh": "我找我妈妈。", "vi": "Cháu tìm mẹ ạ.", "file": "yct3g2_l4_s02.mp3"}, {"zh": "我可以坐这儿吗？", "vi": "Cháu ngồi đây được không ạ?", "file": "yct3g2_l4_s05.mp3"}]}, {"id": "g2_d04", "lesson": 5, "prompt_zh": "朋友问你最喜欢吃什么，你会说什么？", "prompt_vi": "Bạn hỏi bạn thích ăn gì nhất, bạn sẽ nói gì?", "prompt_pinyin": "péng yǒu wèn nǐ zuì xǐ huān chī shén me ， nǐ huì shuō shén me ？", "prompt_file": "yct3g2_d04.mp3", "correct": {"zh": "我最爱吃饺子。", "vi": "Mình thích ăn bánh chẻo nhất.", "file": "yct3g2_l5_s01.mp3"}, "decoys": [{"zh": "我饿了。", "vi": "Mình đói rồi.", "file": "yct3g2_l5_s03.mp3"}, {"zh": "饺子太好吃了！", "vi": "Bánh chẻo ngon quá!", "file": "yct3g2_l5_s04.mp3"}]}, {"id": "g2_d05", "lesson": 5, "prompt_zh": "你已经吃饱了，朋友还想让你多吃，你会说什么？", "prompt_vi": "Bạn no rồi, bạn bè vẫn mời ăn thêm, bạn sẽ nói gì?", "prompt_pinyin": "nǐ yǐ jīng chī bǎo le ， péng yǒu hái xiǎng ràng nǐ duō chī ， nǐ huì shuō shén me ？", "prompt_file": "yct3g2_d05.mp3", "correct": {"zh": "我吃饱了，不吃了。", "vi": "Mình no rồi, không ăn nữa.", "file": "yct3g2_l5_s05.mp3"}, "decoys": [{"zh": "再吃几个。", "vi": "Ăn thêm vài cái đi.", "file": "yct3g2_l5_s02.mp3"}, {"zh": "我最爱吃饺子。", "vi": "Mình thích ăn bánh chẻo nhất.", "file": "yct3g2_l5_s01.mp3"}]}, {"id": "g2_d06", "lesson": 5, "prompt_zh": "你尝了一口饺子，觉得很好吃，你会说什么？", "prompt_vi": "Bạn nếm thử bánh chẻo, thấy rất ngon, bạn sẽ nói gì?", "prompt_pinyin": "nǐ cháng le yī kǒu jiǎo zi ， jué de hěn hǎo chī ， nǐ huì shuō shén me ？", "prompt_file": "yct3g2_d06.mp3", "correct": {"zh": "饺子太好吃了！", "vi": "Bánh chẻo ngon quá!", "file": "yct3g2_l5_s04.mp3"}, "decoys": [{"zh": "我饿了。", "vi": "Mình đói rồi.", "file": "yct3g2_l5_s03.mp3"}, {"zh": "我吃饱了，不吃了。", "vi": "Mình no rồi, không ăn nữa.", "file": "yct3g2_l5_s05.mp3"}]}, {"id": "g2_d07", "lesson": 6, "prompt_zh": "妈妈想帮你穿鞋，但你想自己来，你会说什么？", "prompt_vi": "Mẹ muốn giúp bạn mang giày, nhưng bạn muốn tự làm, bạn sẽ nói gì?", "prompt_pinyin": "mā mā xiǎng bāng nǐ chuān xié ， dàn nǐ xiǎng zì jǐ lái ， nǐ huì shuō shén me ？", "prompt_file": "yct3g2_d07.mp3", "correct": {"zh": "我能自己穿。", "vi": "Mình tự mặc được.", "file": "yct3g2_l6_s01.mp3"}, "decoys": [{"zh": "我帮你，好不好？", "vi": "Chị giúp em nhé, được không?", "file": "yct3g2_l6_s02.mp3"}, {"zh": "我在穿鞋呢！", "vi": "Mình đang xỏ giày đấy!", "file": "yct3g2_l6_s04.mp3"}]}, {"id": "g2_d08", "lesson": 6, "prompt_zh": "你看见弟弟不会穿鞋，你想帮他，你会说什么？", "prompt_vi": "Bạn thấy em trai không biết mang giày, bạn muốn giúp em, bạn sẽ nói gì?", "prompt_pinyin": "nǐ kàn jiàn dì di bú huì chuān xié ， nǐ xiǎng bāng tā ， nǐ huì shuō shén me ？", "prompt_file": "yct3g2_d08.mp3", "correct": {"zh": "我帮你，好不好？", "vi": "Chị giúp em nhé, được không?", "file": "yct3g2_l6_s02.mp3"}, "decoys": [{"zh": "我能自己穿。", "vi": "Mình tự mặc được.", "file": "yct3g2_l6_s01.mp3"}, {"zh": "我能穿你的鞋吗？", "vi": "Mình mang giày của bạn được không?", "file": "yct3g2_l6_s03.mp3"}]}, {"id": "g2_d09", "lesson": 6, "prompt_zh": "你找不到自己的鞋，你会问大家什么？", "prompt_vi": "Bạn không tìm thấy giày của mình, bạn sẽ hỏi mọi người gì?", "prompt_pinyin": "nǐ zhǎo bú dào zì jǐ de xié ， nǐ huì wèn dà jiā shén me ？", "prompt_file": "yct3g2_d09.mp3", "correct": {"zh": "你看见我的鞋了吗？", "vi": "Bạn có thấy giày của mình không?", "file": "yct3g2_l6_s05.mp3"}, "decoys": [{"zh": "我能穿你的鞋吗？", "vi": "Mình mang giày của bạn được không?", "file": "yct3g2_l6_s03.mp3"}, {"zh": "我在穿鞋呢！", "vi": "Mình đang xỏ giày đấy!", "file": "yct3g2_l6_s04.mp3"}]}];
+const LESSON_TITLE = {"4": "📞 Alô, nghe điện thoại", "5": "🥟 Mời ăn thêm", "6": "👟 Tự làm được rồi"};
+
+let queue = [];
+let idx = 0;
+let stars = 0;
+let wrongCount = 0;
+let sessionId = 0;
+let playToken = 0;
+let currentLessonMode = 0;
+let locked = false;
+let currentOpts = [];
+const audioEl = new Audio();
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goMenu(){ sessionId++; stopAllAudio(); show('menuScreen'); }
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+
+function startGame(lesson){
+  currentLessonMode = lesson;
+  const pool = lesson===0 ? ITEMS.slice() : ITEMS.filter(it=>it.lesson===lesson);
+  queue = shuffle(pool.slice());
+  idx = 0; stars = 0; sessionId++;
+  show('gameScreen');
+  loadQuestion();
+}
+function replaySame(){ startGame(currentLessonMode); }
+
+function loadQuestion(){
+  locked = false;
+  wrongCount = 0;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('pinyinHint').textContent = '';
+  document.getElementById('progressPill').textContent = (idx+1)+' / '+queue.length;
+  document.getElementById('starPill').textContent = '⭐ '+stars;
+
+  const q = queue[idx];
+  document.getElementById('promptVi').textContent = q.prompt_vi;
+  document.getElementById('promptZh').textContent = q.prompt_zh;
+
+  currentOpts = shuffle([
+    {...q.correct, isCorrect:true},
+    {...q.decoys[0], isCorrect:false},
+    {...q.decoys[1], isCorrect:false},
+  ]);
+  renderOptions();
+  playPrompt();
+}
+
+function renderOptions(){
+  const list = document.getElementById('optList');
+  list.innerHTML = '';
+  currentOpts.forEach((o,i)=>{
+    const row = document.createElement('div');
+    row.className = 'optRow';
+    const mini = document.createElement('button');
+    mini.className = 'miniPlay';
+    mini.textContent = '🔊';
+    mini.onclick = (ev)=>{ ev.stopPropagation(); playSentence(o.file, o.zh); };
+    const btn = document.createElement('button');
+    btn.className = 'optBtn';
+    btn.textContent = o.zh;
+    btn.onclick = ()=>chooseOption(i);
+    row.appendChild(mini);
+    row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+
+function playPrompt(){
+  const q = queue[idx];
+  if(!q) return;
+  playSentence(q.prompt_file, q.prompt_zh);
+}
+function stopAllAudio(){
+  try{ audioEl.pause(); }catch(e){}
+  if('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+function playSentence(file, zhText, onDone){
+  const token = ++playToken;
+  stopAllAudio();
+  let finished=false, fell=false;
+  const done=()=>{ if(finished||token!==playToken) return; finished=true; if(onDone) onDone(); };
+  const fallback=()=>{ if(fell||token!==playToken) return; fell=true; speakFallback(zhText, done); };
+  audioEl.onended = done;
+  audioEl.onerror = fallback;
+  audioEl.src = AUDIO_BASE + file;
+  const p = audioEl.play();
+  if(p && p.catch) p.catch(fallback);
+}
+function speakFallback(text, done){
+  if(!('speechSynthesis' in window)){ if(done) setTimeout(done,1200); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='zh-CN'; u.rate=0.85;
+  u.onend=()=>{ if(done) done(); };
+  u.onerror=()=>{ if(done) done(); };
+  window.speechSynthesis.speak(u);
+}
+
+function finishQuestion(q, minMs){
+  const sid = sessionId;
+  let audioDone=false, timeUp=false, moved=false;
+  const correctOpt = currentOpts.find(o=>o.isCorrect);
+  const go=()=>{ if(moved||sid!==sessionId) return; moved=true; idx++; if(idx>=queue.length){ showEnd(); } else { loadQuestion(); } };
+  const tryGo=()=>{ if(audioDone&&timeUp) go(); };
+  setTimeout(()=>{ timeUp=true; tryGo(); }, minMs);
+  setTimeout(go, 5500);
+  playSentence(correctOpt.file, correctOpt.zh, ()=>{ audioDone=true; tryGo(); });
+}
+
+function chooseOption(i){
+  if(locked) return;
+  const q = queue[idx];
+  const opt = currentOpts[i];
+  const fb = document.getElementById('feedback');
+  const card = document.querySelector('.card');
+  const btns = [...document.querySelectorAll('.optBtn')];
+
+  if(opt.isCorrect){
+    locked = true;
+    btns.forEach(b=>b.disabled=true);
+    btns[i].classList.add('correct');
+    const firstTry = (wrongCount === 0);
+    fb.textContent = firstTry ? '✅ Đúng rồi! Giỏi quá!' : '✅ Đúng rồi!';
+    fb.className = 'feedback ok';
+    if(firstTry){ stars++; }
+    document.getElementById('starPill').textContent = '⭐ '+stars;
+    card.classList.add('pop'); setTimeout(()=>card.classList.remove('pop'),350);
+    finishQuestion(q, 1200);
+  } else {
+    wrongCount++;
+    btns[i].classList.add('wrong'); btns[i].disabled = true;
+    card.classList.add('shake'); setTimeout(()=>card.classList.remove('shake'),350);
+    if(wrongCount >= 2){
+      locked = true;
+      btns.forEach(b=>b.disabled=true);
+      const ci = currentOpts.findIndex(o=>o.isCorrect);
+      btns[ci].classList.add('correct');
+      fb.textContent = '💡 Đáp án đúng đây nhé!';
+      fb.className = 'feedback hint';
+      finishQuestion(q, 2200);
+    } else {
+      fb.textContent = '❌ Chưa đúng, thử câu khác nhé!';
+      fb.className = 'feedback no';
+    }
+  }
+}
+
+function showEnd(){
+  show('endScreen');
+  const total = queue.length;
+  const pct = stars/total;
+  let emoji='🌟', title='Giỏi quá!';
+  if(pct<0.6){ emoji='💪'; title='Cố lên nhé!'; }
+  else if(pct<0.9){ emoji='🎉'; title='Rất tốt!'; }
+  else { emoji='🏆'; title='Xuất sắc!'; }
+  document.getElementById('endEmoji').textContent = emoji;
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('endStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(Math.max(0,total-stars));
+  document.getElementById('endScoreText').textContent = 'Chọn đúng ngay lần đầu: ' + stars + ' / ' + total + ' câu';
+}
+</script>
+</body>
+</html>

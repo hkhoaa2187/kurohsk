@@ -4,6 +4,7 @@ import {
   Brain,
   CheckCircle2,
   Flame,
+  Gamepad2,
   Headphones,
   Play,
   Sparkles,
@@ -113,6 +114,12 @@ export const HomeDashboard: React.FC<Props> = ({
                 onClick={() => onSelectLessonAndGo(bai, 'vocabulary')}
               >
                 <BookOpen size={16} /> Flashcard B{bai}
+              </button>
+              <button
+                className="btn btn-ghost"
+                onClick={() => onNavigate('games')}
+              >
+                <Gamepad2 size={16} color="var(--coral)" /> 29 Game YCT
               </button>
               {dueSrsCount > 0 && (
                 <button className="btn btn-ghost" onClick={() => onNavigate('review')}>

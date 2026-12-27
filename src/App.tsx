@@ -5,6 +5,7 @@ import {
   Cloud,
   CloudOff,
   Flame,
+  Gamepad2,
   Headphones,
   Home,
   LogIn,
@@ -92,6 +93,9 @@ const PlaylistsView = lazy(() =>
 );
 const FreeDictationView = lazy(() =>
   import('./components/FreeDictationView').then((m) => ({ default: m.FreeDictationView }))
+);
+const GamesHub = lazy(() =>
+  import('./components/GamesHub').then((m) => ({ default: m.GamesHub }))
 );
 const AuthModal = lazy(() =>
   import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
@@ -345,6 +349,7 @@ export function App() {
       import('./components/ReviewSrs').catch(() => {});
       import('./components/PlaylistsView').catch(() => {});
       import('./components/FreeDictationView').catch(() => {});
+      import('./components/GamesHub').catch(() => {});
     }, 1500);
     return () => clearTimeout(timer);
   }, []);
@@ -478,7 +483,8 @@ export function App() {
       badgeTone: 'amber',
     },
     { id: 'playlists', label: 'Bài khóa Video', icon: <Youtube size={18} /> },
-    { id: 'free-dictation', label: 'Nghe Chép Tự Do', icon: <Radio size={18} />, badge: 'NEW', badgeTone: 'amber' },
+    { id: 'free-dictation', label: 'Nghe Chép Tự Do', icon: <Radio size={18} /> },
+    { id: 'games', label: 'Trò chơi YCT', icon: <Gamepad2 size={18} />, badge: '29', badgeTone: 'amber' },
   ];
 
   const goalPct = Math.min(100, Math.round((stats.todayCount / stats.dailyGoal) * 100));
@@ -791,7 +797,7 @@ export function App() {
               </div>
             }
           >
-          {loadingLevel && section !== 'playlists' && section !== 'home' && section !== 'free-dictation' ? (
+          {loadingLevel && section !== 'playlists' && section !== 'home' && section !== 'free-dictation' && section !== 'games' ? (
             <div className="card" style={{ textAlign: 'center', padding: 40 }}>
               <Sparkles size={28} color="var(--coral)" style={{ margin: '0 auto 10px' }} />
               <div>Đang tải dữ liệu HSK {level}...</div>
@@ -886,6 +892,8 @@ export function App() {
               onInspectHanzi={(ch) => setInspectHanziChar(ch)}
               onOpenPlaylists={() => setSection('playlists')}
             />
+          ) : section === 'games' ? (
+            <GamesHub />
           ) : (
             <PlaylistsView
               meta={meta}

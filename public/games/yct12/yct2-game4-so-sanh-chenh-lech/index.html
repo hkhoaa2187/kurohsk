@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sắp Xếp Câu So Sánh Chênh Lệch · 排句子 · 差比句 — 比...岁 (YCT2 Bài 8)</title>
+<style>
+  :root{
+    --bg1:#e0f7ff; --bg2:#f0fbff;
+    --accent:#3d9be0; --accentD:#2678b8;
+    --pink:#ff8fb1; --pinkD:#ff5c8a;
+    --ink:#2d3a4a; --white:#fff;
+    --green:#6fce7f;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;
+    font-family:"Baloo 2","Segoe UI",Arial,sans-serif;
+    background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    color:var(--ink); user-select:none;}
+  #app{position:relative; width:100%; height:100dvh; display:flex; flex-direction:column;}
+
+  .bg-cloud{position:absolute; font-size:30px; opacity:0.45; pointer-events:none;
+    animation: drift 22s linear infinite;}
+  @keyframes drift{0%{transform:translateX(-10vw);}100%{transform:translateX(110vw);}}
+
+  #header{display:flex; align-items:center; justify-content:space-between; padding:10px 54px; z-index:5;}
+  #progressBadge{background:rgba(255,255,255,0.85); border-radius:20px; padding:6px 14px; font-weight:800; font-size:14px; box-shadow:0 3px 8px rgba(0,0,0,0.1);}
+  #starsBadge{background:rgba(255,255,255,0.85); border-radius:20px; padding:6px 14px; font-weight:800; font-size:14px; box-shadow:0 3px 8px rgba(0,0,0,0.1);}
+
+  #meaningCard{
+    margin:4px 14px; padding:12px 16px; border-radius:18px;
+    background:#fff; box-shadow:0 4px 12px rgba(0,0,0,0.08);
+    text-align:center;
+  }
+  #meaningVi{font-size:16px; font-weight:700; color:var(--accentD);}
+  #listenBtn{
+    margin-top:6px; border:none; border-radius:14px; background:#ffd166;
+    padding:6px 18px; font-weight:800; font-size:13px; cursor:pointer;
+  }
+
+  #answerRow{
+    display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center;
+    min-height:64px; margin:10px 14px; padding:8px;
+    border:3px dashed #b8d9ee; border-radius:18px;
+    background:rgba(255,255,255,0.5);
+  }
+  .slotPlaceholder{
+    width:56px; height:48px; border-radius:12px;
+    border:2px dashed #cfe4f2;
+  }
+  .tile{
+    padding:10px 16px; border-radius:14px; font-size:20px; font-weight:800;
+    background:linear-gradient(160deg,#fff,#eef8ff);
+    box-shadow:0 4px 8px rgba(0,0,0,0.12);
+    cursor:pointer; border:3px solid #cfe4f2;
+    transition:transform .15s;
+  }
+  .tile:active{transform:scale(0.94);}
+  .tile.inAnswer{border-color:var(--accent); background:#eaf6ff;}
+  .tile.bi{ border-color:var(--pinkD); background:#fff0f5; color:var(--pinkD); }
+  .tile.wrongFlash{ animation: shakeTile .35s; border-color:#ff5c5c !important; }
+  @keyframes shakeTile{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+  .tile.correctFlash{ animation: popTile .4s; border-color:var(--green) !important; background:#eafff0 !important;}
+  @keyframes popTile{0%{transform:scale(1);}50%{transform:scale(1.15);}100%{transform:scale(1);}}
+
+  #poolRow{
+    display:flex; flex-wrap:wrap; gap:14px; justify-content:center; align-content:center;
+    padding:14px; margin:0 14px; flex:1;
+  }
+
+  #controls{ display:flex; justify-content:center; gap:12px; padding:8px 14px 14px;}
+  .ctrlBtn{
+    border:none; border-radius:16px; padding:10px 20px; font-weight:800; font-size:14px;
+    background:#fff; box-shadow:0 3px 8px rgba(0,0,0,0.12); cursor:pointer;
+  }
+  #checkBtn{ background:linear-gradient(135deg,var(--accent),var(--accentD)); color:#fff; }
+  #nextBtn{ background:linear-gradient(135deg,var(--green),#4fae63); color:#fff; animation: popInBtn .3s ease-out; }
+  @keyframes popInBtn{ from{transform:scale(0.8); opacity:0;} to{transform:scale(1); opacity:1;} }
+
+  #feedback{ text-align:center; font-size:15px; font-weight:800; min-height:22px; }
+  #feedback.ok{ color:var(--green); }
+  #feedback.no{ color:#ff5c5c; }
+
+  .overlay{position:fixed; inset:0; z-index:50; background:rgba(45,58,74,0.55);
+    display:flex; align-items:center; justify-content:center; padding:16px;}
+  .hidden{display:none !important;}
+  .panel{background:#fff; border-radius:26px; padding:24px 20px; max-width:420px; width:100%;
+    text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.25); max-height:88vh; overflow-y:auto;}
+  .panel h1{font-size:22px; margin:6px 0; color:var(--accentD);}
+  .panel p{font-size:14px; line-height:1.5; margin:6px 0;}
+  .bigBtn{margin-top:14px; border:none; color:#fff; font-weight:800; font-size:18px;
+    padding:13px 28px; border-radius:20px; cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accentD)); box-shadow:0 8px 16px rgba(38,120,184,0.35);}
+  .bigBtn:active{transform:scale(0.96);}
+  .demoSentence{ font-size:22px; font-weight:800; margin:10px 0; color:var(--pinkD); }
+
+  #logoLink{position:fixed; top:8px; left:8px; z-index:60; width:38px; height:38px; border-radius:50%;
+    overflow:hidden; text-decoration:none; box-shadow:0 3px 8px rgba(0,0,0,0.25); border:2px solid #fff; background:#fff;}
+  #logoLink img{width:100%; height:100%; object-fit:cover; display:block;}
+  #muteBtn{position:fixed; top:8px; right:8px; z-index:60; border:none; width:38px; height:38px;
+    border-radius:50%; background:#fff; box-shadow:0 3px 8px rgba(0,0,0,0.2); font-size:16px;}
+  .zhSub{display:block; margin-top:3px; opacity:0.7; font-size:0.78em; font-weight:600;}
+</style>
+</head>
+<body>
+<div id="app">
+  <a id="logoLink" href="https://www.facebook.com/revenge.third" target="_blank" rel="noopener" title="Thiên Bình - Dạy Tiếng Trung"><img src="data:image/jpeg;base64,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" alt="Thiên Bình Dạy Tiếng Trung"></a>
+  <button id="muteBtn">🔊</button>
+
+  <div id="header">
+    <div id="progressBadge">Câu 1/10</div>
+    <div id="starsBadge">⭐ 0</div>
+  </div>
+
+  <div id="meaningCard">
+    <div id="meaningVi">Hôm nay nóng hơn hôm qua.</div>
+    <button id="listenBtn">🔊 Nghe câu mẫu<span class="zhSub">🔊 听例句</span></button>
+  </div>
+
+  <div id="answerRow"></div>
+  <div id="feedback"></div>
+  <div id="poolRow"></div>
+
+  <div id="controls">
+    <button id="checkBtn" class="ctrlBtn">✅ Kiểm tra<span class="zhSub">✅ 检查</span></button>
+    <button id="nextBtn" class="ctrlBtn hidden">▶ Câu tiếp theo<span class="zhSub">▶ 下一句</span></button>
+  </div>
+
+  <!-- START -->
+  <div id="startOverlay" class="overlay">
+    <div class="panel">
+      <div style="font-size:48px;">🎂⚖️📝</div>
+      <h1>Sắp Xếp Câu So Sánh Chênh Lệch<span class="zhSub" style="font-size:0.5em;">排句子·差比句</span></h1>
+      <p>Luyện câu <b>比...tuổi</b> — <b>Bài 8 YCT2</b>.<span class="zhSub">练习比...岁句型 — YCT2第8课。</span></p>
+      <div class="demoSentence">马丁 比 我 大 三岁。</div>
+      <p style="font-size:13px; color:#8a7a99;">Nghe câu mẫu, rồi chạm vào từng từ theo đúng thứ tự để ghép thành câu. Cấu trúc: <b>A + 比 + B + 大/小 + Số tuổi</b>.<span class="zhSub">先听例句，再按正确顺序点每个词组成句子。结构：A + 比 + B + 大/小 + 岁数。</span></p>
+      <button id="startBtn" class="bigBtn">Bắt đầu 🚀<span class="zhSub">开始 🚀</span></button>
+    </div>
+  </div>
+
+  <!-- END -->
+  <div id="endOverlay" class="overlay hidden">
+    <div class="panel">
+      <div style="font-size:48px;">🏆</div>
+      <h1>Xong rồi, giỏi quá!<span class="zhSub" style="font-size:0.55em;">完成啦，真棒！</span></h1>
+      <p id="endDesc"></p>
+      <button id="replayBtn" class="bigBtn">Chơi lại 🔁<span class="zhSub">再玩一次 🔁</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ DATA: 10 câu so sánh chênh lệch 比...岁 (Bài 8 YCT2) ============ */
+const AUDIO_BASE = "../audio/yct2c33_";
+const SENTENCES = [
+  {chunks:["马丁","比","我","大","三岁"], vi:"Martin lớn hơn tôi 3 tuổi.", audio:"s1"},
+  {chunks:["我","比","姐姐","小","两岁"], vi:"Tôi nhỏ hơn chị gái 2 tuổi.", audio:"s2"},
+  {chunks:["哥哥","比","我","大","一岁"], vi:"Anh trai lớn hơn tôi 1 tuổi.", audio:"s3"},
+  {chunks:["妹妹","比","弟弟","小","三岁"], vi:"Em gái nhỏ hơn em trai 3 tuổi.", audio:"s4"},
+  {chunks:["老师","比","学生","大","十岁"], vi:"Giáo viên lớn hơn học sinh 10 tuổi.", audio:"s5"},
+  {chunks:["爸爸","比","妈妈","大","两岁"], vi:"Bố lớn hơn mẹ 2 tuổi.", audio:"s6"},
+  {chunks:["爷爷","比","奶奶","大","三岁"], vi:"Ông nội lớn hơn bà nội 3 tuổi.", audio:"s7"},
+  {chunks:["我","比","弟弟","大","四岁"], vi:"Tôi lớn hơn em trai 4 tuổi.", audio:"s8"},
+  {chunks:["姐姐","比","妹妹","大","五岁"], vi:"Chị gái lớn hơn em gái 5 tuổi.", audio:"s9"},
+  {chunks:["你","比","我","大","一岁"], vi:"Bạn lớn hơn tôi 1 tuổi.", audio:"s10"},
+];
+
+/* ============ STATE ============ */
+let order = [];
+let curIdx = 0;
+let answer = [];
+let pool = [];
+let stars = 0;
+let muted = false;
+let checkLocked = false; // chong bam nhieu lan nut Kiem tra khi dang chuyen cau
+
+/* ============ DOM ============ */
+const answerRow = document.getElementById('answerRow');
+const poolRow = document.getElementById('poolRow');
+const meaningVi = document.getElementById('meaningVi');
+const progressBadge = document.getElementById('progressBadge');
+const starsBadge = document.getElementById('starsBadge');
+const feedback = document.getElementById('feedback');
+const startOverlay = document.getElementById('startOverlay');
+const endOverlay = document.getElementById('endOverlay');
+
+/* ============ BG DECOR ============ */
+function initClouds(){
+  for(let i=0;i<5;i++){
+    const c = document.createElement('div');
+    c.className='bg-cloud'; c.textContent='☁️';
+    c.style.top=(10+Math.random()*50)+'%';
+    c.style.animationDuration=(18+Math.random()*10)+'s';
+    c.style.animationDelay=(-Math.random()*20)+'s';
+    document.getElementById('app').prepend(c);
+  }
+}
+
+/* ============ AUDIO (guaranteed non-silent fallback) ============ */
+let cachedZhVoice = null;
+function initVoices(){
+  if(!('speechSynthesis' in window)) return;
+  const pick=()=>{ const v=speechSynthesis.getVoices(); cachedZhVoice = v.find(x=>x.lang&&x.lang.toLowerCase().startsWith('zh'))||null; };
+  pick();
+  if(speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', pick);
+}
+let actx;
+function beep(f1,f2,dur,type){
+  if(muted) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended') actx.resume();
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(f1,actx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(f2,actx.currentTime+dur);
+    g.gain.setValueAtTime(0.15,actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime+dur);
+  }catch(e){}
+}
+const sfxCorrect = ()=>beep(500,950,0.3,'triangle');
+const sfxWrong = ()=>beep(280,180,0.3,'sawtooth');
+const sfxWin = ()=>beep(400,1300,0.6,'triangle');
+function playChime(){ beep(520,520,0.12,'sine'); setTimeout(()=>beep(720,720,0.14,'sine'),130); }
+function speakFallback(text, onDone){
+  if(muted){ if(onDone) onDone(); return; }
+  let done=false; const finish=()=>{ if(!done){done=true; if(onDone) onDone();} };
+  playChime();
+  try{
+    if('speechSynthesis' in window){
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang='zh-CN'; if(cachedZhVoice) u.voice=cachedZhVoice; u.rate=0.8;
+      u.onend=finish; u.onerror=finish;
+      setTimeout(()=>speechSynthesis.speak(u), 160);
+      setTimeout(finish, 3200);
+      return;
+    }
+  }catch(e){}
+  finish();
+}
+function playSentenceAudio(sentence){
+  if(muted) return;
+  let fallbackFired = false;
+  const goFallback = ()=>{ if(fallbackFired) return; fallbackFired = true; speakFallback(sentence.chunks.join('')); };
+  try{
+    const audio = new Audio(AUDIO_BASE + sentence.audio + ".mp3");
+    audio.play().catch(goFallback);
+    audio.addEventListener('error', goFallback);
+  }catch(e){ goFallback(); }
+}
+
+/* ============ GAME LOGIC ============ */
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function startGame(){
+  order = shuffle([...Array(SENTENCES.length).keys()]);
+  curIdx = 0; stars = 0;
+  starsBadge.textContent = '⭐ 0';
+  startOverlay.classList.add('hidden');
+  nextSentence();
+}
+
+function nextSentence(){
+  checkLocked = false;
+  document.getElementById('checkBtn').classList.remove('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  if(curIdx >= order.length){ return finishGame(); }
+  const sentence = SENTENCES[order[curIdx]];
+  progressBadge.textContent = `Câu ${curIdx+1}/${order.length} · 第${curIdx+1}/${order.length}句`;
+  meaningVi.textContent = sentence.vi;
+  feedback.textContent = '';
+  feedback.className = '';
+  answer = [];
+  pool = shuffle(sentence.chunks.map((c,i)=>({text:c, origIdx:i})));
+  renderPool();
+  renderAnswer();
+  setTimeout(()=> playSentenceAudio(sentence), 400);
+}
+
+function renderPool(){
+  poolRow.innerHTML = '';
+  pool.forEach((tile, i)=>{
+    const el = document.createElement('div');
+    el.className = 'tile' + (tile.text==='比' ? ' bi' : '');
+    el.textContent = tile.text;
+    el.onclick = ()=> moveToAnswer(i);
+    poolRow.appendChild(el);
+  });
+}
+function renderAnswer(){
+  answerRow.innerHTML = '';
+  const totalSlots = SENTENCES[order[curIdx]].chunks.length;
+  answer.forEach((tile,i)=>{
+    const el = document.createElement('div');
+    el.className = 'tile inAnswer' + (tile.text==='比' ? ' bi' : '');
+    el.textContent = tile.text;
+    el.onclick = ()=> moveToPool(i);
+    answerRow.appendChild(el);
+  });
+  for(let i=answer.length; i<totalSlots; i++){
+    const ph = document.createElement('div');
+    ph.className='slotPlaceholder';
+    answerRow.appendChild(ph);
+  }
+}
+function moveToAnswer(poolIdx){
+  answer.push(pool[poolIdx]);
+  pool.splice(poolIdx,1);
+  renderPool(); renderAnswer();
+}
+function moveToPool(answerIdx){
+  pool.push(answer[answerIdx]);
+  answer.splice(answerIdx,1);
+  renderPool(); renderAnswer();
+}
+
+document.getElementById('listenBtn').onclick = ()=>{
+  playSentenceAudio(SENTENCES[order[curIdx]]);
+};
+
+document.getElementById('checkBtn').onclick = ()=>{
+  if(checkLocked) return;
+  const sentence = SENTENCES[order[curIdx]];
+  if(answer.length !== sentence.chunks.length){
+    feedback.innerHTML = '👉 Bé xếp đủ hết các từ đã nhé!<span class="zhSub">👉 请先把所有词都排好！</span>';
+    feedback.className = 'no';
+    return;
+  }
+  const built = answer.map(t=>t.text).join('|');
+  const target = sentence.chunks.join('|');
+  if(built === target){
+    checkLocked = true;
+    sfxCorrect();
+    feedback.innerHTML = '✅ Đúng rồi, giỏi quá!<span class="zhSub">✅ 对了，真棒！</span>';
+    feedback.className = 'ok';
+    document.querySelectorAll('#answerRow .tile').forEach(el=>el.classList.add('correctFlash'));
+    stars++;
+    starsBadge.textContent = '⭐ ' + stars;
+    playSentenceAudio(sentence);
+    goToNextWhenReady();
+  } else {
+    sfxWrong();
+    feedback.innerHTML = '🔁 Chưa đúng thứ tự, bé thử lại nhé!<span class="zhSub">🔁 顺序不对，再试一次吧！</span>';
+    feedback.className = 'no';
+    document.querySelectorAll('#answerRow .tile').forEach(el=>el.classList.add('wrongFlash'));
+    setTimeout(()=>{
+      document.querySelectorAll('#answerRow .tile').forEach(el=>el.classList.remove('wrongFlash'));
+    }, 400);
+  }
+};
+
+function goToNextWhenReady(){
+  // Cho be chu dong bam "Cau tiep theo" sau khi da doc ky cau dung, khong ep thoi gian
+  const checkBtn = document.getElementById('checkBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  checkBtn.classList.add('hidden');
+  nextBtn.classList.remove('hidden');
+  let advanced = false;
+  const doAdvance = ()=>{
+    if(advanced) return;
+    advanced = true;
+    clearTimeout(safetyTimer);
+    nextBtn.classList.add('hidden');
+    nextBtn.onclick = null;
+    checkBtn.classList.remove('hidden');
+    curIdx++; nextSentence();
+  };
+  nextBtn.onclick = doAdvance;
+  const safetyTimer = setTimeout(doAdvance, 15000); // moc an toan, chi phong be quen bam
+}
+
+function finishGame(){
+  sfxWin();
+  document.getElementById('endDesc').textContent = `Bé đã ghép đúng ${stars}/${SENTENCES.length} câu so sánh dùng 比!`;
+  endOverlay.classList.remove('hidden');
+}
+
+document.getElementById('startBtn').onclick = function(){
+  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }catch(e){}
+  startGame();
+};
+document.getElementById('replayBtn').onclick = ()=>{
+  endOverlay.classList.add('hidden');
+  startGame();
+};
+document.getElementById('muteBtn').onclick = function(){
+  muted = !muted;
+  this.textContent = muted ? '🔇' : '🔊';
+};
+
+initClouds();
+initVoices();
+</script>
+</body>
+</html>
