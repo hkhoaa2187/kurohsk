@@ -1049,3 +1049,607 @@ textarea::placeholder {
     grid-template-columns: repeat(14, minmax(0, 1fr));
   }
 }
+
+/* ==========================================================================
+   CINEMA-FOCUS LISTENING STUDIO (Modern Studio Dark + Accessible Light Mode)
+   ========================================================================== */
+
+.cinema-studio {
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 24px;
+}
+
+/* 1. Compact Top Toolbar */
+.cinema-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cinema-toolbar-left,
+.cinema-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cinema-progress-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cinema-progress-text strong {
+  color: var(--jade);
+}
+
+.cinema-mini-bar {
+  width: 44px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--bg-input);
+  overflow: hidden;
+}
+
+.cinema-mini-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--amber), var(--jade));
+  transition: width 0.3s ease;
+}
+
+.cinema-shortcuts-bar {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* 2. Hero Media Stage + Integrated Control Dock */
+.cinema-media-shell {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.cinema-video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 460px;
+  background: #0b0a0a;
+  overflow: hidden;
+}
+
+.cinema-video-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cinema-video-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: pointer;
+}
+
+.cinema-audio-stage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  background: radial-gradient(circle at 12% 50%, rgba(245, 166, 35, 0.14), transparent 55%),
+    var(--bg-surface);
+}
+
+.cinema-control-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  flex-wrap: wrap;
+}
+
+.cinema-dock-info {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.cinema-dock-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cinema-dock-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  flex-wrap: wrap;
+}
+
+.cinema-dock-transport {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cinema-play-btn {
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+.cinema-dock-shadowing {
+  flex-shrink: 0;
+}
+
+.shadowing-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.shadowing-compact-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shadowing-rec-active {
+  animation: recPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes recPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(197, 72, 72, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(197, 72, 72, 0); }
+}
+
+.shadowing-feedback {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* 3. Interactive Dictation Card */
+.cinema-dictation-card {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.cinema-dictation-card.is-exact {
+  border-color: var(--jade);
+}
+
+.cinema-dictation-card.complete-shimmer {
+  animation: successShimmer 0.85s ease-out;
+}
+
+@keyframes successShimmer {
+  0% {
+    box-shadow: 0 0 0 0 rgba(82, 196, 138, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(82, 196, 138, 0.16), 0 0 28px rgba(82, 196, 138, 0.28);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(82, 196, 138, 0);
+  }
+}
+
+/* Floating +XP Badge */
+.xp-float-badge {
+  position: absolute;
+  top: 14px;
+  right: 22px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: var(--jade);
+  color: #10251a;
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+  z-index: 5;
+  animation: floatUpFade 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+html.light .xp-float-badge {
+  color: #ffffff;
+}
+
+@keyframes floatUpFade {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.85);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-38px) scale(0.98);
+  }
+}
+
+.cinema-hint-strip {
+  border-left: 3px solid var(--amber);
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.cinema-free-notice {
+  border-left: 3px solid var(--amber);
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Word Chips directly above input */
+.cinema-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 9px;
+  padding: 4px 0 2px;
+}
+
+.cinema-chip-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.cinema-chip-eye {
+  width: 22px;
+  height: 20px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 0.16s ease, transform 0.16s ease, color 0.15s, background 0.15s;
+}
+
+.cinema-chip-col:hover .cinema-chip-eye,
+.cinema-chip-col:focus-within .cinema-chip-eye {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.cinema-chip-eye:hover {
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+
+/* Touch devices: keep eye subtly visible */
+@media (hover: none) {
+  .cinema-chip-eye {
+    opacity: 0.65;
+    transform: none;
+  }
+}
+
+/* 60fps Chip Micro-interactions */
+.word-chip.chip-pop {
+  animation: chipUnlock 0.42s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+@keyframes chipUnlock {
+  0% {
+    transform: scale(0.94);
+    box-shadow: 0 0 0 0 rgba(82, 196, 138, 0.6);
+  }
+  45% {
+    transform: scale(1.12);
+    box-shadow: 0 0 16px rgba(82, 196, 138, 0.45);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(82, 196, 138, 0);
+  }
+}
+
+.word-chip.chip-shake {
+  animation: chipHintShake 0.32s ease-in-out;
+}
+
+@keyframes chipHintShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
+
+.py-fade-up {
+  animation: fadeInUp 0.28s ease-out both;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 0.92;
+    transform: translateY(0);
+  }
+}
+
+/* Elevated Input Box */
+.cinema-input-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cinema-input-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cinema-input-header label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cinema-char-counter {
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.cinema-exact-badge {
+  color: var(--jade);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cinema-textarea {
+  width: 100%;
+  min-height: 86px;
+  resize: vertical;
+  background: var(--bg-input);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 19px;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.cinema-textarea:focus {
+  border-color: var(--coral);
+  box-shadow: 0 0 0 3px var(--coral-soft);
+}
+
+.cinema-textarea.typing-pulse:focus {
+  box-shadow: 0 0 0 5px var(--coral-soft), 0 0 18px rgba(238, 130, 130, 0.22);
+}
+
+.cinema-textarea.correct {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+  box-shadow: 0 0 0 3px var(--jade-soft);
+}
+
+/* Answer Reveal Strip */
+.cinema-answer-reveal {
+  border-left: 3px solid var(--amber);
+  padding: 8px 14px;
+  border-radius: 0 8px 8px 0;
+  background: var(--amber-soft);
+}
+
+.cinema-answer-reveal.exact {
+  border-left-color: var(--jade);
+  background: var(--jade-soft);
+}
+
+.cinema-focus-word {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Balanced Footer Action Row */
+.cinema-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.cinema-action-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.cinema-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mobile-only-hint {
+  display: none;
+}
+
+/* Slide-over Transcript Drawer (Desktop: Right, Mobile: Bottom Sheet) */
+.transcript-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: flex-end;
+  animation: fadeBackdrop 0.18s ease-out;
+}
+
+@keyframes fadeBackdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.transcript-drawer {
+  width: 370px;
+  max-width: 92vw;
+  height: 100%;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  animation: slideInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.transcript-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 16px 12px;
+}
+
+/* Mobile Responsive Cinema Studio */
+@media (max-width: 768px) {
+  .cinema-studio {
+    gap: 10px;
+  }
+
+  .cinema-video-frame {
+    max-height: 240px;
+  }
+
+  .cinema-control-dock {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .cinema-dock-info {
+    flex-basis: 100%;
+  }
+
+  .cinema-dock-transport {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .cinema-dock-shadowing {
+    width: 100%;
+  }
+
+  .shadowing-compact {
+    align-items: flex-start;
+  }
+
+  .cinema-dictation-card {
+    padding: 14px;
+  }
+
+  .cinema-textarea {
+    font-size: 17px;
+    padding: 12px;
+    min-height: 72px;
+  }
+
+  .mobile-only-hint {
+    display: inline-flex;
+  }
+
+  .cinema-action-buttons {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .transcript-drawer-backdrop {
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .transcript-drawer {
+    width: 100%;
+    max-width: 100%;
+    height: 76vh;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: 18px 18px 0 0;
+    animation: slideInUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes slideInUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+}

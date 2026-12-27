@@ -4,9 +4,10 @@ import { extractHanzi } from '../lib/text';
 
 interface Props {
   targetText: string;
+  compact?: boolean;
 }
 
-export const ShadowingRecorder: React.FC<Props> = ({ targetText }) => {
+export const ShadowingRecorder: React.FC<Props> = ({ targetText, compact = false }) => {
   const [recording, setRecording] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [recognized, setRecognized] = useState<string>('');
@@ -17,7 +18,6 @@ export const ShadowingRecorder: React.FC<Props> = ({ targetText }) => {
   const recognitionRef = useRef<any>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  // Reset recording when sentence changes
   useEffect(() => {
     setRecognized('');
     setErrorMsg(null);
@@ -64,7 +64,6 @@ export const ShadowingRecorder: React.FC<Props> = ({ targetText }) => {
       recorderRef.current = recorder;
       setRecording(true);
 
-      // Optional free browser Web Speech Recognition (zh-CN)
       const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (SpeechRec) {
         try {
@@ -82,12 +81,10 @@ export const ShadowingRecorder: React.FC<Props> = ({ targetText }) => {
           rec.onerror = () => {};
           rec.start();
           recognitionRef.current = rec;
-        } catch {
-          // ignore if speech recognition unavailable
-        }
+        } catch {}
       }
     } catch {
-      setErrorMsg('Chưa cấp quyền micro. Vui lòng cho phép trình duyệt dùng micro để luyện nói.');
+      setErrorMsg('Chưa cấp quyền micro. Vui lòng cho phép trình duyệt dùng micro.');
     }
   };
 
@@ -109,7 +106,6 @@ export const ShadowingRecorder: React.FC<Props> = ({ targetText }) => {
     a.play().catch(() => {});
   };
 
-  // Simple free accuracy estimate comparing recognized Hanzi vs target Hanzi
   const targetChars = extractHanzi(targetText);
   const spokenChars = extractHanzi(recognized);
   let matchCount = 0;
@@ -126,6 +122,58 @@ export const ShadowingRecorder: React.FC<Props> = ({ targetText }) => {
     }
   }
   const matchPct = targetChars.length ? Math.round((matchCount / targetChars.length) * 100) : 0;
+
+  if (compact) {
+    return (
+      <div className="shadowing-compact">
+        <div className="shadowing-compact-controls">
+          {!recording ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={startRecording}
+              title="Ghi âm nhại theo câu hiện tại (Shadowing)"
+            >
+              <Mic size={14} color="var(--coral)" /> Nhại theo
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-coral btn-sm shadowing-rec-active"
+              onClick={stopRecording}
+            >
+              <Square size={12} fill="currentColor" /> Dừng ghi
+            </button>
+          )}
+          {audioUrl && !recording && (
+            <button
+              type="button"
+              className="btn btn-jade btn-sm"
+              onClick={playMine}
+              title="Nghe lại giọng bạn vừa ghi âm"
+            >
+              <Play size={12} fill="currentColor" /> Nghe lại
+            </button>
+          )}
+        </div>
+        {(errorMsg || recognized) && (
+          <div className="shadowing-feedback">
+            {errorMsg && <span style={{ color: 'var(--coral)' }}>{errorMsg}</span>}
+            {recognized && (
+              <span>
+                Nhận diện: <strong className="hanzi" style={{ color: 'var(--text)' }}>{recognized}</strong>
+                {targetChars.length > 0 && (
+                  <strong style={{ marginLeft: 6, color: matchPct >= 75 ? 'var(--jade)' : 'var(--amber)' }}>
+                    ({matchPct}%)
+                  </strong>
+                )}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="shadowing-bar">

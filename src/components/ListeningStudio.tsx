@@ -4,16 +4,19 @@ import {
   ChevronRight,
   Clock,
   Eye,
-  EyeOff,
+  FileText,
   Headphones,
-  Play,
+  Keyboard,
+  List,
   Pause,
+  Play,
   RotateCcw,
   Star,
   Volume2,
+  VolumeX,
   CheckCircle2,
+  X,
   Youtube,
-  Keyboard,
 } from 'lucide-react';
 import {
   DictationDifficulty,
@@ -24,8 +27,21 @@ import {
   VocabItem,
 } from '../types';
 import { playAudio, stopAudio } from '../lib/audio';
-import { checkDictationMatch, extractHanzi, getHanziPinyinList, getSentencePinyin, tokenizeSentence } from '../lib/text';
+import {
+  checkDictationMatch,
+  extractHanzi,
+  getHanziPinyinList,
+  getSentencePinyin,
+  tokenizeSentence,
+} from '../lib/text';
 import { formatTime, loadYouTubeAPI, parseSrt, VideoSegment } from '../lib/youtube';
+import {
+  getSfxEnabled,
+  playCompleteChime,
+  playHintTick,
+  playUnlockChime,
+  saveSfxEnabled,
+} from '../lib/sfx';
 import { KuroLogo } from './KuroLogo';
 import { ShadowingRecorder } from './ShadowingRecorder';
 
@@ -91,13 +107,22 @@ export const ListeningStudio: React.FC<Props> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
   const [autoPlay, setAutoPlay] = useState(true);
-  const [hideMedia, setHideMedia] = useState(false);
-  const [hideTranscript, setHideTranscript] = useState(false);
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [completedIds, setCompletedIds] = useState<Set<string>>(
     () => new Set(lessonProgress.dictationCompletedIds || [])
   );
   const [mistakesCount, setMistakesCount] = useState(0);
   const [showShortcuts, setShowShortcuts] = useState(false);
+
+  // Tactile SFX & Micro-interaction states
+  const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => getSfxEnabled());
+  const [typingPulse, setTypingPulse] = useState(false);
+  const typingTimerRef = useRef<number | null>(null);
+  const [justUnlockedChunks, setJustUnlockedChunks] = useState<Set<number>>(new Set());
+  const [justRevealedChunk, setJustRevealedChunk] = useState<number | null>(null);
+  const [sentenceCompleteAnim, setSentenceCompleteAnim] = useState(false);
+  const [xpPop, setXpPop] = useState<{ key: number; label: string } | null>(null);
+  const prevUnlockedCountRef = useRef<number>(0);
 
   // YouTube IFrame Player API state
   const ytHostRef = useRef<HTMLDivElement>(null);
@@ -113,10 +138,15 @@ export const ListeningStudio: React.FC<Props> = ({
 
   const isVideoMode = Boolean(lessonVideo && mediaView === 'video');
 
-  // Build strict synced video segments whenever in Video mode:
-  // 1) Custom .SRT (Chinese + timestamps)
-  // 2) Real YouTube timeline from video_segments.json (all 56 HSK 4 & 5 videos!)
-  // 3) Auto 6-second chunks for videos without CC (HSK 3) so video ALWAYS stops at end of segment!
+  const toggleSfx = () => {
+    setSfxEnabled((prev) => {
+      const next = !prev;
+      saveSfxEnabled(next);
+      return next;
+    });
+  };
+
+  // Build strict synced video segments whenever in Video mode
   const videoSegments: VideoSegment[] = useMemo(() => {
     if (!isVideoMode) return [];
     if (customSrtSegs.length > 0) return customSrtSegs;
@@ -132,7 +162,6 @@ export const ListeningStudio: React.FC<Props> = ({
         };
       });
     }
-    // Auto-slice into 6s chunks so START always stops cleanly at segment end
     const dur = ytDuration > 0 ? ytDuration : 90;
     const step = 6;
     const chunks: VideoSegment[] = [];
@@ -172,7 +201,7 @@ export const ListeningStudio: React.FC<Props> = ({
     }
   }, [level, bai, lessonVideo?.videoId, mediaView]);
 
-  // Persist typed drafts automatically so returning to any sentence (or refreshing) keeps user input
+  // Persist typed drafts automatically
   useEffect(() => {
     try {
       localStorage.setItem(draftStorageKey, JSON.stringify(inputsById));
@@ -255,7 +284,7 @@ export const ListeningStudio: React.FC<Props> = ({
         ytPlayerRef.current = null;
       }
     };
-  }, [isVideoMode, lessonVideo?.videoId, hideMedia]);
+  }, [isVideoMode, lessonVideo?.videoId]);
 
   // Sync playback rate to YouTube player
   useEffect(() => {
@@ -297,7 +326,11 @@ export const ListeningStudio: React.FC<Props> = ({
   const setInput = (val: string) => {
     if (!activeId) return;
     setInputsById((prev) => ({ ...prev, [activeId]: val }));
+    setTypingPulse(true);
+    if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = window.setTimeout(() => setTypingPulse(false), 160);
   };
+
   const revealedChunks = useMemo(
     () => new Set(revealedById[activeId] || []),
     [revealedById, activeId]
@@ -370,14 +403,42 @@ export const ListeningStudio: React.FC<Props> = ({
     [input, targetText, targetPinyin, difficulty, lockedMatched]
   );
 
-  // Lock newly matched character positions so clearing/editing the input never erases already-correct answers
+  // Reset per-sentence animation trackers when sentence changes
+  useEffect(() => {
+    prevUnlockedCountRef.current = lockedMatched.size;
+    setJustUnlockedChunks(new Set());
+    setJustRevealedChunk(null);
+    setSentenceCompleteAnim(false);
+  }, [activeId, lockedKey]);
+
+  // Lock newly matched character positions + trigger pop animation & chime
   useEffect(() => {
     if (!activeId || matchResult.matchedChars.size === 0) return;
-    let hasNew = false;
+    const newlyMatchedPos = new Set<number>();
     matchResult.matchedChars.forEach((k) => {
-      if (!lockedMatched.has(k)) hasNew = true;
+      if (!lockedMatched.has(k)) newlyMatchedPos.add(k);
     });
-    if (!hasNew) return;
+    if (newlyMatchedPos.size === 0) return;
+
+    // Identify which chunk indices gained a newly matched char
+    const newlyPopped = new Set<number>();
+    chunkCharRanges.forEach((r, ci) => {
+      if (r.start < 0) return;
+      for (let k = r.start; k < r.end; k++) {
+        if (newlyMatchedPos.has(k)) {
+          newlyPopped.add(ci);
+          break;
+        }
+      }
+    });
+    if (newlyPopped.size > 0) {
+      setJustUnlockedChunks(newlyPopped);
+      if (sfxEnabled && !matchResult.isExact) {
+        playUnlockChime();
+      }
+      window.setTimeout(() => setJustUnlockedChunks(new Set()), 450);
+    }
+
     setLockedMatchedById((prev) => {
       const existing = new Set(prev[lockedKey] || []);
       matchResult.matchedChars.forEach((k) => existing.add(k));
@@ -391,15 +452,23 @@ export const ListeningStudio: React.FC<Props> = ({
     return merged;
   }, [lockedMatched, matchResult.matchedChars]);
 
-  // Mark item completed when exact match achieved (does NOT auto-jump until user presses NEXT/Enter)
+  // Mark item completed when exact match achieved + trigger completion shimmer, +XP pop, and chime
   useEffect(() => {
     if (activeId && matchResult.isExact && !completedIds.has(activeId)) {
       const next = new Set(completedIds);
       next.add(activeId);
       setCompletedIds(next);
+      const hadMistake = revealedChunks.size > 0 || showAll;
       if (!isVideoMode && currentWord) {
-        onCompleteItem(currentWord.id, revealedChunks.size > 0 || showAll);
+        onCompleteItem(currentWord.id, hadMistake);
       }
+      setSentenceCompleteAnim(true);
+      setXpPop({ key: Date.now(), label: hadMistake ? '+8 XP' : '+15 XP' });
+      if (sfxEnabled) {
+        playCompleteChime();
+      }
+      window.setTimeout(() => setSentenceCompleteAnim(false), 900);
+      window.setTimeout(() => setXpPop(null), 1200);
     }
   }, [matchResult.isExact, activeId]);
 
@@ -413,7 +482,6 @@ export const ListeningStudio: React.FC<Props> = ({
     setYtPlaying(true);
   };
 
-  // REPLAY strictly replays ONLY the current sentence [activeStart -> activeEnd]
   const handleReplay = () => {
     if (isVideoMode && ytReady) {
       seekAndPlayVideoSegment(activeStart);
@@ -427,7 +495,6 @@ export const ListeningStudio: React.FC<Props> = ({
     });
   };
 
-  // START / PAUSE strictly plays ONLY the current sentence [activeStart -> activeEnd] and pauses at activeEnd!
   const handleStartOrPause = () => {
     if (isVideoMode && ytReady) {
       const p = ytPlayerRef.current;
@@ -458,7 +525,6 @@ export const ListeningStudio: React.FC<Props> = ({
     }
   };
 
-  // Advance to next/prev sentence (ONLY when user clicks NEXT/SKIP or clicks a transcript card)
   const goTo = (nextIdx: number, markCurrentDone = false) => {
     if (totalItems === 0) return;
     if (markCurrentDone && activeId && !completedIds.has(activeId)) {
@@ -504,12 +570,16 @@ export const ListeningStudio: React.FC<Props> = ({
       [activeId]: [...(prev[activeId] || []), chunkIndex],
     }));
     setMistakesCount((m) => m + 1);
+    setJustRevealedChunk(chunkIndex);
+    if (sfxEnabled) playHintTick();
+    window.setTimeout(() => setJustRevealedChunk(null), 360);
   };
 
   const handleShowAll = () => {
     if (!activeId) return;
     setShowAllById((prev) => ({ ...prev, [activeId]: true }));
     setMistakesCount((m) => m + 1);
+    if (sfxEnabled) playHintTick();
   };
 
   const cycleSpeed = () => {
@@ -533,11 +603,21 @@ export const ListeningStudio: React.FC<Props> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [idx, targetAudio, speed, words, sourceMode, autoPlay, isVideoMode, ytReady, activeStart, activeEnd, videoSegments]);
+  }, [
+    idx,
+    targetAudio,
+    speed,
+    words,
+    sourceMode,
+    autoPlay,
+    isVideoMode,
+    ytReady,
+    activeStart,
+    activeEnd,
+    videoSegments,
+  ]);
 
-  const progressPct = totalItems
-    ? Math.round((completedIds.size / totalItems) * 100)
-    : 0;
+  const progressPct = totalItems ? Math.round((completedIds.size / totalItems) * 100) : 0;
 
   const playlistUrl = useMemo(() => {
     if (!meta) return '';
@@ -547,15 +627,6 @@ export const ListeningStudio: React.FC<Props> = ({
     const split = meta.volumeSplit[String(level)] || 999;
     return bai <= split ? pl.Thượng : pl.Hạ;
   }, [meta, level, bai]);
-
-  const layoutClass =
-    hideMedia && hideTranscript
-      ? 'dictation-layout hide-both'
-      : hideMedia
-      ? 'dictation-layout hide-media'
-      : hideTranscript
-      ? 'dictation-layout hide-transcript'
-      : 'dictation-layout';
 
   const activePlaying = isVideoMode ? ytPlaying : isPlaying;
 
@@ -575,520 +646,336 @@ export const ListeningStudio: React.FC<Props> = ({
   }
 
   return (
-    <div>
-      {/* Top Breadcrumb + Mode Switchers */}
-      <div className="lesson-bar">
-        <div className="breadcrumb">
-          <span>HSK {level}</span>
-          <span>›</span>
-          <select
-            className="lesson-select"
-            value={bai}
-            onChange={(e) => onChangeLesson(Number(e.target.value))}
-          >
-            {lessons.map((b) => (
-              <option key={b} value={b}>
-                Bài {b}
-              </option>
-            ))}
-          </select>
-          <span>›</span>
-          <span style={{ color: 'var(--text)', fontWeight: 600 }}>
-            {isVideoMode
-              ? `Video bài khóa (${totalItems} đoạn đồng bộ)`
-              : `Nghe & Chép Audio (${words.length} câu)`}
-          </span>
-        </div>
+    <div className="cinema-studio">
+      {/* 1. COMPACT TOP TOOLBAR (1 row) */}
+      <div className="cinema-toolbar">
+        <div className="cinema-toolbar-left">
+          {level > 0 && (
+            <div className="breadcrumb" style={{ gap: 6 }}>
+              <span style={{ fontWeight: 700, color: 'var(--text)' }}>HSK {level}</span>
+              <select
+                className="lesson-select"
+                value={bai}
+                onChange={(e) => onChangeLesson(Number(e.target.value))}
+                aria-label="Chọn bài học"
+              >
+                {lessons.map((b) => (
+                  <option key={b} value={b}>
+                    Bài {b}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          {!isVideoMode && (
-            <div className="level-pills">
+          {lessonVideo ? (
+            <div className="level-pills" style={{ padding: 2 }}>
+              <button
+                className={`level-pill ${mediaView === 'video' ? 'active' : ''}`}
+                style={{ padding: '4px 10px', fontSize: 12 }}
+                onClick={() => {
+                  stopAudio();
+                  setIsPlaying(false);
+                  setMediaView('video');
+                }}
+              >
+                Video bài khóa
+              </button>
+              <button
+                className={`level-pill ${mediaView === 'audio' ? 'active' : ''}`}
+                style={{ padding: '4px 10px', fontSize: 12 }}
+                onClick={() => {
+                  ytPlayerRef.current?.pauseVideo?.();
+                  setYtPlaying(false);
+                  setMediaView('audio');
+                }}
+              >
+                Audio MP3
+              </button>
+            </div>
+          ) : (
+            <div className="level-pills" style={{ padding: 2 }}>
               <button
                 className={`level-pill ${sourceMode === 'example' ? 'active' : ''}`}
+                style={{ padding: '4px 10px', fontSize: 12 }}
                 onClick={() => setSourceMode('example')}
               >
                 Câu ví dụ
               </button>
               <button
                 className={`level-pill ${sourceMode === 'word' ? 'active' : ''}`}
+                style={{ padding: '4px 10px', fontSize: 12 }}
                 onClick={() => setSourceMode('word')}
               >
                 Từ vựng đơn
               </button>
             </div>
           )}
+
+          {!isVideoMode && lessonVideo && (
+            <div className="level-pills" style={{ padding: 2 }}>
+              <button
+                className={`level-pill ${sourceMode === 'example' ? 'active' : ''}`}
+                style={{ padding: '4px 9px', fontSize: 11 }}
+                onClick={() => setSourceMode('example')}
+              >
+                Câu ví dụ
+              </button>
+              <button
+                className={`level-pill ${sourceMode === 'word' ? 'active' : ''}`}
+                style={{ padding: '4px 9px', fontSize: 11 }}
+                onClick={() => setSourceMode('word')}
+              >
+                Từ đơn
+              </button>
+            </div>
+          )}
+
+          <div className="cinema-progress-pill" title="Tiến độ hoàn thành bài nghe">
+            <span className="cinema-progress-text">
+              {completedIds.size}/{totalItems} · <strong>{progressPct}%</strong>
+            </span>
+            <div className="cinema-mini-bar">
+              <div className="cinema-mini-fill" style={{ width: `${progressPct}%` }} />
+            </div>
+          </div>
+
+          {playlistUrl && (
+            <a
+              href={playlistUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-ghost btn-sm"
+              style={{ textDecoration: 'none' }}
+              title={`Mở Playlist Bài Khóa HSK ${level}`}
+            >
+              <Youtube size={14} color="var(--coral)" /> Playlist
+            </a>
+          )}
+
+          {isVideoMode && (
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowSrtModal(true)}
+              title="Nạp phụ đề .SRT chữ Hán đồng bộ mốc giây"
+            >
+              <FileText size={13} /> Nạp .SRT
+            </button>
+          )}
+        </div>
+
+        <div className="cinema-toolbar-right">
+          <div className="diff-tabs" style={{ margin: 0 }}>
+            {(['easy', 'normal', 'hard'] as DictationDifficulty[]).map((d) => (
+              <button
+                key={d}
+                className={`diff-tab ${difficulty === d ? `active ${d}` : ''}`}
+                style={{ padding: '4px 11px', fontSize: 12 }}
+                onClick={() => setDifficulty(d)}
+              >
+                {d === 'easy' ? 'Easy' : d === 'normal' ? 'Normal' : 'Hard'}
+              </button>
+            ))}
+          </div>
+
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => setHideMedia((v) => !v)}
+            onClick={cycleSpeed}
+            title="Đổi tốc độ phát"
+            style={{ minWidth: 46 }}
           >
-            {hideMedia ? <Eye size={14} /> : <EyeOff size={14} />}
-            {hideMedia ? 'Show Media' : 'Hide Media'}
+            {speed}x
           </button>
+
           <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => setHideTranscript((v) => !v)}
+            className="icon-btn"
+            title={autoPlay ? 'Đang bật Tự động phát câu tiếp' : 'Đang tắt Tự động phát'}
+            style={
+              autoPlay
+                ? { color: 'var(--amber)', borderColor: 'var(--amber)' }
+                : undefined
+            }
+            onClick={() => setAutoPlay((v) => !v)}
+            aria-label="Tự động phát"
           >
-            {hideTranscript ? <Eye size={14} /> : <EyeOff size={14} />}
-            {hideTranscript ? 'Show Transcript' : 'Hide Transcript'}
+            <Headphones size={15} />
+          </button>
+
+          <button
+            className="icon-btn"
+            title={sfxEnabled ? 'Đang bật âm thanh phản hồi khi gõ đúng' : 'Đang tắt âm thanh phản hồi'}
+            style={
+              sfxEnabled
+                ? { color: 'var(--jade)', borderColor: 'var(--jade)' }
+                : undefined
+            }
+            onClick={toggleSfx}
+            aria-label="Bật tắt âm thanh phản hồi"
+          >
+            {sfxEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+          </button>
+
+          <button
+            className="icon-btn"
+            title="Phím tắt"
+            onClick={() => setShowShortcuts((v) => !v)}
+            aria-label="Phím tắt"
+          >
+            <Keyboard size={15} />
+          </button>
+
+          <button
+            className={`btn btn-sm ${transcriptOpen ? 'btn-coral' : 'btn-ghost'}`}
+            onClick={() => setTranscriptOpen((v) => !v)}
+          >
+            <List size={14} /> Transcript
           </button>
         </div>
       </div>
 
-      {/* 3-Column Studio */}
-      <div className={layoutClass}>
-        {/* LEFT PANEL: Media & Strict Segment Controls */}
-        {!hideMedia && (
-          <div className="studio-panel" style={{ overflowY: 'auto' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 10,
-                fontSize: 12,
-                color: 'var(--text-secondary)',
-                gap: 6,
-              }}
-            >
-              <span
-                style={{
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border)',
-                  padding: '4px 10px',
-                  borderRadius: 99,
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                }}
-              >
-                <Clock size={12} color="var(--amber)" />
-                {isVideoMode
-                  ? `${formatTime(ytTime)} / ${formatTime(ytDuration)}`
-                  : `Câu #${idx + 1} / ${words.length}`}
-              </span>
-              {lessonVideo ? (
-                <div className="level-pills" style={{ padding: 2 }}>
-                  <button
-                    className={`level-pill ${mediaView === 'video' ? 'active' : ''}`}
-                    style={{ padding: '3px 8px', fontSize: 11 }}
-                    onClick={() => {
-                      stopAudio();
-                      setIsPlaying(false);
-                      setMediaView('video');
-                    }}
-                  >
-                    Video bài
-                  </button>
-                  <button
-                    className={`level-pill ${mediaView === 'audio' ? 'active' : ''}`}
-                    style={{ padding: '3px 8px', fontSize: 11 }}
-                    onClick={() => {
-                      ytPlayerRef.current?.pauseVideo?.();
-                      setYtPlaying(false);
-                      setMediaView('audio');
-                    }}
-                  >
-                    Audio MP3
-                  </button>
-                </div>
-              ) : (
-                <span style={{ color: 'var(--amber)', fontWeight: 600 }}>
-                  {speed}x · {autoPlay ? 'Auto-play' : 'Manual'}
-                </span>
-              )}
-            </div>
+      {showShortcuts && (
+        <div className="cinema-shortcuts-bar">
+          <span><strong>Ctrl + Space</strong>: Nghe lại câu</span>
+          <span><strong>Ctrl + ← / →</strong>: Câu trước / Câu tiếp</span>
+          <span><strong>Enter</strong> (khi gõ đúng): Sang câu tiếp</span>
+        </div>
+      )}
 
-            {isVideoMode && lessonVideo ? (
-              <div style={{ marginBottom: 4 }}>
-                <div
-                  style={{
-                    position: 'relative',
-                    paddingBottom: '56.25%',
-                    height: 0,
-                    borderRadius: 12,
-                    overflow: 'hidden',
-                    background: '#000',
-                    border: '1px solid var(--border)',
-                  }}
-                >
-                  <div
-                    ref={ytHostRef}
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      width: '100%',
-                      height: '100%',
-                    }}
-                  />
-                  <div
-                    onClick={handleStartOrPause}
-                    title={ytPlaying ? 'Bấm để tạm dừng' : 'Bấm để phát câu hiện tại'}
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      zIndex: 2,
-                      cursor: 'pointer',
-                    }}
-                  />
+      {/* 2. HERO MEDIA STAGE + INTEGRATED CONTROL DOCK */}
+      <section className="cinema-media-shell">
+        {isVideoMode && lessonVideo ? (
+          <div className="cinema-video-frame">
+            <div ref={ytHostRef} className="cinema-video-host" />
+            <div
+              onClick={handleStartOrPause}
+              className="cinema-video-overlay"
+              title={ytPlaying ? 'Bấm để tạm dừng' : 'Bấm để phát câu hiện tại'}
+            />
+          </div>
+        ) : (
+          <div className="cinema-audio-stage">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <KuroLogo size={54} withHeadphones mood={matchResult.isExact ? 'happy' : 'normal'} />
+              <div>
+                <div style={{ fontWeight: 800, fontSize: 16 }}>
+                  {level > 0 ? `HSK ${level} · Bài ${bai}` : 'Phòng Nghe Audio'}
                 </div>
-                <div
-                  style={{
-                    fontSize: 12,
-                    color: 'var(--text-secondary)',
-                    marginTop: 8,
-                    lineHeight: 1.4,
-                    fontWeight: 500,
-                  }}
-                >
-                  {lessonVideo.title}
-                </div>
-              </div>
-            ) : (
-              <div className="media-stage">
-                <div style={{ marginBottom: 10 }}>
-                  <KuroLogo size={78} withHeadphones />
-                </div>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>
-                  HSK {level} · Bài {bai}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
                   {sourceMode === 'example'
                     ? 'Nghe câu ví dụ bản ngữ & gõ lại chính xác'
                     : 'Nghe phát âm từ vựng & gõ lại chính xác'}
                 </div>
-
-                <div className={`wave-bars ${isPlaying ? 'playing' : ''}`}>
-                  {Array.from({ length: 7 }).map((_, i) => (
-                    <div key={i} className="wave-bar" />
-                  ))}
-                </div>
               </div>
-            )}
-
-            {/* CONTROLS: Strictly synced to current sentence #k! */}
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: '0.07em',
-                color: 'var(--text-muted)',
-                margin: '12px 0 6px',
-                textTransform: 'uppercase',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <span>Controls · Câu #{idx + 1}</span>
-              {isVideoMode && activeSeg && (
-                <span style={{ color: 'var(--jade)', fontWeight: 700 }}>
-                  {formatTime(activeStart)} → {formatTime(activeEnd)} (tự dừng)
-                </span>
-              )}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <button className="btn btn-coral" onClick={handleStartOrPause}>
-                {activePlaying ? <Pause size={16} /> : <Play size={16} />}
-                {activePlaying ? 'PAUSE' : 'START'}
-              </button>
-              <button className="btn btn-amber" onClick={handleReplay}>
-                <RotateCcw size={16} />
-                REPLAY
-              </button>
-            </div>
-
-            {/* Progress & Playlist link */}
-            <div
-              style={{
-                marginTop: 'auto',
-                paddingTop: 12,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-              }}
-            >
-              <div
-                style={{
-                  borderTop: '1px solid var(--border-subtle)',
-                  paddingTop: 10,
-                  fontSize: 12,
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    marginBottom: 6,
-                  }}
-                >
-                  <span>Tiến độ bài nghe</span>
-                  <strong style={{ color: 'var(--jade)' }}>
-                    {completedIds.size}/{totalItems} ({progressPct}%)
-                  </strong>
-                </div>
-                <div className="streak-bar">
-                  <div className="streak-fill" style={{ width: `${progressPct}%` }} />
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    marginTop: 6,
-                    color: 'var(--text-muted)',
-                  }}
-                >
-                  <span>Số lần mở gợi ý:</span>
-                  <strong style={{ color: mistakesCount ? 'var(--amber)' : 'var(--text)' }}>
-                    {mistakesCount}
-                  </strong>
-                </div>
-              </div>
-
-              {playlistUrl && (
-                <a
-                  href={playlistUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-ghost btn-sm"
-                  style={{ textDecoration: 'none', width: '100%' }}
-                >
-                  <Youtube size={15} color="#ff4e45" />
-                  Mở Playlist Bài Khóa HSK {level}
-                </a>
-              )}
+            <div className={`wave-bars ${isPlaying ? 'playing' : ''}`} style={{ marginTop: 0 }}>
+              {Array.from({ length: 7 }).map((_, i) => (
+                <div key={i} className="wave-bar" />
+              ))}
             </div>
           </div>
         )}
 
-        {/* CENTER PANEL: Dictation Arena */}
-        <div className="studio-panel" style={{ overflowY: 'auto' }}>
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <div className="diff-tabs">
-              {(['easy', 'normal', 'hard'] as DictationDifficulty[]).map((d) => (
-                <button
-                  key={d}
-                  className={`diff-tab ${difficulty === d ? `active ${d}` : ''}`}
-                  onClick={() => setDifficulty(d)}
-                >
-                  {d === 'easy' ? 'Easy' : d === 'normal' ? 'Normal' : 'Hard'}
-                </button>
-              ))}
+        {/* Integrated Control Dock */}
+        <div className="cinema-control-dock">
+          <div className="cinema-dock-info">
+            <div className="cinema-dock-title">
+              {isVideoMode && lessonVideo
+                ? lessonVideo.title
+                : `Câu #${idx + 1} / ${totalItems}`}
             </div>
-          </div>
-
-          <div className="transport-bar">
-            <div className="transport-group">
-              <button
-                className="icon-btn"
-                title="Câu trước (Ctrl + ←)"
-                onClick={() => goTo(idx - 1)}
-                disabled={idx === 0}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <button
-                className="icon-btn"
-                title="Nghe lại câu hiện tại (Ctrl + Space)"
-                onClick={handleReplay}
-              >
-                <RotateCcw size={15} />
-              </button>
-              <button
-                className="icon-btn"
-                style={{
-                  background: 'var(--coral)',
-                  borderColor: 'var(--coral)',
-                  color: '#fff',
-                }}
-                title="Phát / Tạm dừng câu hiện tại"
-                onClick={handleStartOrPause}
-              >
-                {activePlaying ? <Pause size={15} /> : <Play size={15} />}
-              </button>
-              <button
-                className="icon-btn"
-                title="Bỏ qua sang câu tiếp (Ctrl + →)"
-                onClick={() => goTo(idx + 1)}
-                disabled={idx >= totalItems - 1}
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-
-            <div className="transport-group">
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={cycleSpeed}
-                title="Tốc độ phát"
-              >
-                ⚡ {speed}x
-              </button>
-              <button
-                className="icon-btn"
-                title={autoPlay ? 'Tự động phát khi sang câu mới' : 'Không tự phát khi sang câu mới'}
-                style={
-                  autoPlay
-                    ? { color: 'var(--amber)', borderColor: 'rgba(245,166,35,0.4)' }
-                    : undefined
-                }
-                onClick={() => setAutoPlay((v) => !v)}
-              >
-                <Headphones size={15} />
-              </button>
-              <button
-                className="icon-btn"
-                title="Phím tắt"
-                onClick={() => setShowShortcuts((v) => !v)}
-              >
-                <Keyboard size={15} />
-              </button>
-            </div>
-          </div>
-
-          {showShortcuts && (
-            <div
-              style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 10,
-                padding: '8px 12px',
-                fontSize: 12,
-                color: 'var(--text-secondary)',
-                marginBottom: 12,
-                display: 'flex',
-                gap: 14,
-                flexWrap: 'wrap',
-              }}
-            >
-              <span><strong>Ctrl + Space</strong>: Nghe lại câu hiện tại</span>
-              <span><strong>Ctrl + ← / →</strong>: Câu trước / sang câu tiếp</span>
-              <span><strong>Enter</strong> (khi đúng): Sang câu tiếp</span>
-            </div>
-          )}
-
-          {difficulty !== 'hard' && (targetPinyin || targetMeaning) && (
-            <div
-              style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 10,
-                padding: '10px 14px',
-                marginBottom: 12,
-                fontSize: 13,
-              }}
-            >
-              {difficulty === 'easy' && targetPinyin && (
-                <div style={{ color: 'var(--amber)', fontWeight: 600, marginBottom: 4 }}>
-                  Pinyin: {targetPinyin}
-                </div>
-              )}
-              {targetMeaning && (
-                <div style={{ color: 'var(--text-secondary)' }}>
-                  Nghĩa câu #{idx + 1}:{' '}
-                  <strong style={{ color: 'var(--text)' }}>{targetMeaning}</strong>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="dictation-box">
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <label htmlFor="dictation-input">
-                TYPE WHAT YOU HEAR · CÂU #{idx + 1}
-                {isVideoMode && activeSeg
-                  ? ` (${formatTime(activeStart)} – ${formatTime(activeEnd)})`
-                  : ''}
-                :
-              </label>
-              {matchResult.isExact && (
-                <span
-                  style={{
-                    color: 'var(--jade)',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  <CheckCircle2 size={14} /> Chính xác!
+            <div className="cinema-dock-meta">
+              <Clock size={12} color="var(--amber)" />
+              {isVideoMode && activeSeg ? (
+                <>
+                  <span>
+                    Câu <strong>#{idx + 1}</strong>/{totalItems} · {formatTime(activeStart)} – {formatTime(activeEnd)}
+                  </span>
+                  <span style={{ color: 'var(--jade)', fontWeight: 700 }}>· Tự dừng</span>
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    ({formatTime(ytTime)} / {formatTime(ytDuration)})
+                  </span>
+                </>
+              ) : (
+                <span>
+                  {speed}x · {autoPlay ? 'Tự phát câu tiếp' : 'Thủ công'}
                 </span>
               )}
             </div>
-            <textarea
-              id="dictation-input"
-              ref={textareaRef}
-              className={`dictation-textarea hanzi ${
-                matchResult.isExact ? 'correct' : ''
-              }`}
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              placeholder={
-                difficulty === 'hard'
-                  ? 'Gõ chữ Hán bạn nghe được trong câu này...'
-                  : 'Gõ chữ Hán hoặc Pinyin bạn nghe được...'
-              }
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && matchResult.isExact) {
-                  e.preventDefault();
-                  goTo(idx + 1);
-                }
-              }}
-            />
-            {/* Mobile thumb-friendly quick action bar */}
-            <div className="mobile-dictation-bar">
-              <button
-                type="button"
-                className="btn btn-amber btn-sm"
-                onClick={() => handleReplay()}
-              >
-                <RotateCcw size={13} /> Nghe lại
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setSpeed((s) => (s === 1 ? 0.75 : 1))}
-              >
-                {speed}x
-              </button>
-              {chunks.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    const nextIdx = chunks.findIndex(
-                      (c, ci) => c.isWord && !revealedChunks.has(ci)
-                    );
-                    if (nextIdx >= 0) revealChunk(nextIdx);
-                  }}
-                >
-                  <Eye size={13} /> Gợi ý 1 từ
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setHideTranscript((v) => !v)}
-              >
-                {hideTranscript ? 'Hiện Transcript' : 'Ẩn Transcript'}
-              </button>
-            </div>
           </div>
 
-          {chunks.length > 0 ? (
-            <div className="word-chips-wrap">
-              {chunks.map((ch, cIdx) => {
+          <div className="cinema-dock-transport">
+            <button
+              className="icon-btn"
+              onClick={() => goTo(idx - 1)}
+              disabled={idx <= 0}
+              title="Câu trước (Ctrl + ←)"
+              aria-label="Câu trước"
+            >
+              <ChevronLeft size={17} />
+            </button>
+
+            <button className="btn btn-coral btn-sm cinema-play-btn" onClick={handleStartOrPause}>
+              {activePlaying ? <Pause size={15} /> : <Play size={15} fill="currentColor" />}
+              {activePlaying ? 'Tạm dừng' : 'Phát câu'}
+            </button>
+
+            <button
+              className="btn btn-amber btn-sm"
+              onClick={handleReplay}
+              title="Nghe lại câu này (Ctrl + Space)"
+            >
+              <RotateCcw size={14} /> Nghe lại
+            </button>
+
+            <button
+              className="icon-btn"
+              onClick={() => goTo(idx + 1)}
+              disabled={idx >= totalItems - 1}
+              title="Câu tiếp (Ctrl + →)"
+              aria-label="Câu tiếp"
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+
+          <div className="cinema-dock-shadowing">
+            <ShadowingRecorder targetText={targetText} compact />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. INTERACTIVE DICTATION CARD (Chips directly above Input) */}
+      <section
+        className={`cinema-dictation-card ${sentenceCompleteAnim ? 'complete-shimmer' : ''} ${
+          matchResult.isExact ? 'is-exact' : ''
+        }`}
+      >
+        {xpPop && (
+          <div key={xpPop.key} className="xp-float-badge" aria-live="polite">
+            {xpPop.label}
+          </div>
+        )}
+
+        {/* Hint banner in Easy / Normal mode */}
+        {difficulty !== 'hard' && (targetPinyin || targetMeaning) && (
+          <div className="cinema-hint-strip">
+            {difficulty === 'easy' && targetPinyin && (
+              <div style={{ color: 'var(--amber)', fontWeight: 600, marginBottom: 2 }}>
+                Pinyin: {targetPinyin}
+              </div>
+            )}
+            {targetMeaning && (
+              <div style={{ color: 'var(--text-secondary)' }}>
+                Nghĩa câu #{idx + 1}: <strong style={{ color: 'var(--text)' }}>{targetMeaning}</strong>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Word Chips directly above input */}
+        {chunks.length > 0 ? (
+          <div className="cinema-chips-wrap">
+            {chunks.map((ch, cIdx) => {
               if (!ch.isWord) {
                 return (
                   <span key={cIdx} className="punct-chip">
@@ -1098,6 +985,9 @@ export const ListeningStudio: React.FC<Props> = ({
               }
               const range = chunkCharRanges[cIdx];
               const isRevealed = showAll || revealedChunks.has(cIdx);
+              const isJustUnlocked = justUnlockedChunks.has(cIdx);
+              const isJustRevealed = justRevealedChunk === cIdx;
+
               const charStates: {
                 display: string;
                 cls: string;
@@ -1138,28 +1028,32 @@ export const ListeningStudio: React.FC<Props> = ({
               }
 
               const anyPinyinVisible = charStates.some((cs) => cs.showPinyin && cs.pinyin);
-
-              const chipStatus = allCorrect
-                ? 'matched'
-                : isRevealed
-                ? 'revealed'
-                : 'masked';
+              const chipStatus = allCorrect ? 'matched' : isRevealed ? 'revealed' : 'masked';
 
               return (
-                <div key={cIdx} className="word-chip-col">
+                <div key={cIdx} className="cinema-chip-col">
                   <button
-                    className="eye-btn"
-                    title="Hiện từ này (tính là 1 gợi ý)"
+                    className="cinema-chip-eye"
+                    title="Hiện cụm từ này (tính 1 gợi ý)"
                     onClick={() => revealChunk(cIdx)}
+                    aria-label="Hiện gợi ý cụm từ"
                   >
                     <Eye size={13} />
                   </button>
-                  <div className={`word-chip hanzi ${chipStatus}`}>
+                  <div
+                    className={`word-chip hanzi ${chipStatus} ${
+                      isJustUnlocked ? 'chip-pop' : ''
+                    } ${isJustRevealed ? 'chip-shake' : ''}`}
+                  >
                     {charStates.map((cs, ci) => (
                       <span key={ci} className="word-char-unit">
                         <span className={`word-char-glyph ${cs.cls}`}>{cs.display}</span>
                         {anyPinyinVisible && (
-                          <span className={`word-char-py ${cs.cls}`}>
+                          <span
+                            className={`word-char-py ${cs.cls} ${
+                              cs.showPinyin ? 'py-fade-up' : ''
+                            }`}
+                          >
                             {cs.showPinyin ? cs.pinyin : '\u00A0'}
                           </span>
                         )}
@@ -1169,167 +1063,197 @@ export const ListeningStudio: React.FC<Props> = ({
                 </div>
               );
             })}
-            </div>
-          ) : (
-            <div
-              style={{
-                fontSize: 12,
-                color: 'var(--text-secondary)',
-                borderLeft: '3px solid var(--amber)',
-                padding: '6px 12px',
-                marginBottom: 10,
-              }}
-            >
-              Đoạn video này hiện chỉ có bản dịch tiếng Việt — bạn hãy nghe và gõ chép tự do, hoặc bấm{' '}
-              <strong>Nạp .SRT</strong> chữ Hán để chấm tự động từng chữ.
-            </div>
-          )}
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
-            Revealed words will be counted as mistakes and will affect your score.
+          </div>
+        ) : (
+          <div className="cinema-free-notice">
+            Đoạn video này hiện chỉ có bản dịch tiếng Việt — hãy nghe và gõ chép tự do, hoặc bấm{' '}
+            <strong>Nạp .SRT</strong> chữ Hán để chấm tự động từng chữ.
+          </div>
+        )}
+
+        {/* Elevated Input Textarea */}
+        <div className="cinema-input-wrap">
+          <div className="cinema-input-header">
+            <label htmlFor="dictation-input">
+              GÕ LẠI CÂU #{idx + 1}
+              {targetHanzi.length > 0 && (
+                <span className="cinema-char-counter">
+                  {effectiveMatchedChars.size}/{targetHanzi.length} chữ
+                </span>
+              )}
+            </label>
+            {matchResult.isExact && (
+              <span className="cinema-exact-badge">
+                <CheckCircle2 size={14} /> Chính xác!
+              </span>
+            )}
+          </div>
+          <textarea
+            id="dictation-input"
+            ref={textareaRef}
+            className={`cinema-textarea hanzi ${typingPulse ? 'typing-pulse' : ''} ${
+              matchResult.isExact ? 'correct' : ''
+            }`}
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            placeholder={
+              difficulty === 'hard'
+                ? 'Gõ chữ Hán bạn nghe được trong câu này...'
+                : 'Gõ chữ Hán hoặc Pinyin bạn nghe được...'
+            }
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && matchResult.isExact) {
+                e.preventDefault();
+                goTo(idx + 1);
+              }
+            }}
+          />
+        </div>
+
+        {/* Full Answer Breakdown (shown when exact match or Show All) */}
+        {(showAll || matchResult.isExact) && (targetText || targetMeaning) && (
+          <div className={`cinema-answer-reveal ${matchResult.isExact ? 'exact' : 'hint'}`}>
+            {targetText && (
+              <div className="hanzi" style={{ fontSize: 19, fontWeight: 700 }}>
+                {targetText}
+              </div>
+            )}
+            {targetPinyin && (
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
+                {targetPinyin}
+              </div>
+            )}
+            {targetMeaning && <div style={{ fontSize: 14, marginTop: 4 }}>{targetMeaning}</div>}
+
+            {!isVideoMode && currentWord && (
+              <div className="cinema-focus-word">
+                <span>
+                  Từ trọng tâm:{' '}
+                  <strong className="hanzi" style={{ color: 'var(--text)', fontSize: 15 }}>
+                    {currentWord.word.split('').map((ch, ci) =>
+                      onInspectHanzi && /[\u4e00-\u9fff]/.test(ch) ? (
+                        <button
+                          key={ci}
+                          title={`Xem mạng lưới Hán-Việt chữ ${ch}`}
+                          onClick={() => onInspectHanzi(ch)}
+                          style={{
+                            fontSize: 'inherit',
+                            fontWeight: 'inherit',
+                            color: 'inherit',
+                            textDecoration: 'underline dotted',
+                          }}
+                        >
+                          {ch}
+                        </button>
+                      ) : (
+                        <span key={ci}>{ch}</span>
+                      )
+                    )}
+                  </strong>{' '}
+                  ({currentWord.word_pinyin})
+                  {currentWord.am_han_viet ? (
+                    <>
+                      {' '}
+                      · Hán-Việt: <em>{currentWord.am_han_viet}</em>
+                    </>
+                  ) : null}{' '}
+                  — {currentWord.meaning}
+                </span>
+                <button
+                  className="icon-btn"
+                  title="Lưu vào sổ từ khó"
+                  onClick={() => onToggleStar(currentWord.id)}
+                >
+                  <Star
+                    size={14}
+                    fill={stars.has(currentWord.id) ? 'var(--amber)' : 'none'}
+                    color={stars.has(currentWord.id) ? 'var(--amber)' : 'currentColor'}
+                  />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Balanced Action Footer Row */}
+        <div className="cinema-action-row">
+          <div className="cinema-action-stats">
+            <span>
+              Số lần mở gợi ý:{' '}
+              <strong style={{ color: mistakesCount ? 'var(--amber)' : 'var(--text)' }}>
+                {mistakesCount}
+              </strong>
+            </span>
+            {chunks.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm mobile-only-hint"
+                onClick={() => {
+                  const nextIdx = chunks.findIndex(
+                    (c, ci) => c.isWord && !revealedChunks.has(ci)
+                  );
+                  if (nextIdx >= 0) revealChunk(nextIdx);
+                }}
+              >
+                <Eye size={13} /> Gợi ý 1 từ
+              </button>
+            )}
           </div>
 
-          <ShadowingRecorder targetText={targetText} />
-
-          {(showAll || matchResult.isExact) && (targetText || targetMeaning) && (
-            <div
-              style={{
-                background: matchResult.isExact
-                  ? 'var(--jade-soft)'
-                  : 'var(--amber-soft)',
-                border: `1px solid ${
-                  matchResult.isExact ? 'var(--jade)' : 'var(--amber)'
-                }`,
-                borderRadius: 12,
-                padding: '12px 14px',
-                marginBottom: 14,
-              }}
-            >
-              {targetText && (
-                <div className="hanzi" style={{ fontSize: 18, fontWeight: 700 }}>
-                  {targetText}
-                </div>
-              )}
-              {targetPinyin && (
-                <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
-                  {targetPinyin}
-                </div>
-              )}
-              {targetMeaning && (
-                <div style={{ fontSize: 13, marginTop: 4 }}>{targetMeaning}</div>
-              )}
-              {!isVideoMode && currentWord && (
-                <div
-                  style={{
-                    marginTop: 8,
-                    paddingTop: 8,
-                    borderTop: '1px solid var(--border-subtle)',
-                    fontSize: 12,
-                    color: 'var(--text-secondary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <span>
-                    Từ trọng tâm:{' '}
-                    <strong className="hanzi" style={{ color: 'var(--text)', fontSize: 14 }}>
-                      {currentWord.word.split('').map((ch, ci) =>
-                        onInspectHanzi && /[\u4e00-\u9fff]/.test(ch) ? (
-                          <button
-                            key={ci}
-                            title={`Xem mạng lưới Hán-Việt chữ ${ch}`}
-                            onClick={() => onInspectHanzi(ch)}
-                            style={{ fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', textDecoration: 'underline dotted' }}
-                          >
-                            {ch}
-                          </button>
-                        ) : (
-                          <span key={ci}>{ch}</span>
-                        )
-                      )}
-                    </strong>{' '}
-                    ({currentWord.word_pinyin}) · Hán-Việt: <em>{currentWord.am_han_viet}</em> — {currentWord.meaning}
-                  </span>
-                  <button
-                    className="icon-btn"
-                    title="Lưu vào sổ từ khó"
-                    onClick={() => onToggleStar(currentWord.id)}
-                  >
-                    <Star
-                      size={14}
-                      fill={stars.has(currentWord.id) ? 'var(--amber)' : 'none'}
-                      color={stars.has(currentWord.id) ? 'var(--amber)' : 'currentColor'}
-                    />
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 'auto' }}>
-            <button
-              className="btn btn-coral"
-              style={{ width: '100%' }}
-              onClick={handleShowAll}
-            >
-              SHOW ALL WORDS
+          <div className="cinema-action-buttons">
+            <button type="button" className="btn btn-ghost" onClick={handleShowAll}>
+              <Eye size={15} /> Hiện đáp án
             </button>
             <button
-              className="btn btn-coral"
-              style={{
-                width: '100%',
-                background: matchResult.isExact ? 'var(--jade)' : undefined,
-                color: matchResult.isExact ? '#10251a' : undefined,
-              }}
+              type="button"
+              className={`btn ${matchResult.isExact ? 'btn-jade' : 'btn-coral'}`}
               onClick={() => goTo(idx + 1)}
               disabled={idx >= totalItems - 1}
             >
-              {matchResult.isExact ? 'NEXT' : 'SKIP / NEXT'}{' '}
+              {matchResult.isExact ? 'Câu tiếp theo' : 'Bỏ qua / Tiếp'}
               <ChevronRight size={16} />
             </button>
           </div>
         </div>
+      </section>
 
-        {/* RIGHT PANEL: TRANSCRIPT (100% synced 1-to-1 with Video segments OR Audio MP3 sentences!) */}
-        {!hideTranscript && (
-          <div className="studio-panel">
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 8,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 12,
-                  fontWeight: 800,
-                  letterSpacing: '0.07em',
-                  textTransform: 'uppercase',
-                }}
+      {/* SLIDE-OVER TRANSCRIPT DRAWER (Right on Desktop / Bottom Sheet on Mobile) */}
+      {transcriptOpen && (
+        <div
+          className="transcript-drawer-backdrop"
+          onClick={() => setTranscriptOpen(false)}
+        >
+          <aside
+            className="transcript-drawer"
+            onClick={(e) => e.stopPropagation()}
+            aria-label="Danh sách câu Transcript"
+          >
+            <div className="transcript-drawer-header">
+              <div>
+                <div style={{ fontWeight: 800, fontSize: 15 }}>
+                  Transcript · {completedIds.size}/{totalItems} ({progressPct}%)
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                  Bấm vào bất kỳ câu nào để nhảy tới đúng vị trí
+                </div>
+              </div>
+              <button
+                className="icon-btn"
+                onClick={() => setTranscriptOpen(false)}
+                aria-label="Đóng Transcript"
               >
-                TRANSCRIPT
-              </span>
-              <span
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border)',
-                  padding: '2px 8px',
-                  borderRadius: 99,
-                }}
-              >
-                {progressPct}%
-              </span>
+                <X size={16} />
+              </button>
             </div>
 
-            <div className="streak-bar" style={{ marginBottom: 12 }}>
+            <div className="streak-bar" style={{ margin: '0 16px 12px' }}>
               <div className="streak-fill" style={{ width: `${progressPct}%` }} />
             </div>
 
-            <div className="transcript-list">
+            <div className="transcript-list" style={{ padding: '0 12px 16px' }}>
               {isVideoMode
                 ? videoSegments.map((seg, i) => {
                     const isActive = i === idx;
@@ -1342,7 +1266,10 @@ export const ListeningStudio: React.FC<Props> = ({
                         className={`transcript-card ${isActive ? 'active' : ''} ${
                           isDone ? 'done' : ''
                         }`}
-                        onClick={() => goTo(i)}
+                        onClick={() => {
+                          goTo(i);
+                          setTranscriptOpen(false);
+                        }}
                       >
                         <div
                           style={{
@@ -1385,7 +1312,14 @@ export const ListeningStudio: React.FC<Props> = ({
                               {seg.text}
                             </div>
                           ) : (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                gap: 5,
+                                alignItems: 'center',
+                              }}
+                            >
                               {sChunks.map((c, ci) =>
                                 c.isWord ? (
                                   <span key={ci} className="mini-dot-pill">
@@ -1404,11 +1338,8 @@ export const ListeningStudio: React.FC<Props> = ({
                             className="hanzi"
                             style={{
                               fontSize: 13,
-                              color: inputsById[seg.id]
-                                ? 'var(--text)'
-                                : isDone
-                                ? 'var(--text)'
-                                : 'var(--text-muted)',
+                              color:
+                                inputsById[seg.id] || isDone ? 'var(--text)' : 'var(--text-muted)',
                             }}
                           >
                             {inputsById[seg.id]
@@ -1435,7 +1366,10 @@ export const ListeningStudio: React.FC<Props> = ({
                         className={`transcript-card ${isActive ? 'active' : ''} ${
                           isDone ? 'done' : ''
                         }`}
-                        onClick={() => goTo(i)}
+                        onClick={() => {
+                          goTo(i);
+                          setTranscriptOpen(false);
+                        }}
                       >
                         <div
                           style={{
@@ -1500,7 +1434,14 @@ export const ListeningStudio: React.FC<Props> = ({
                             </div>
                           </div>
                         ) : (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              gap: 5,
+                              alignItems: 'center',
+                            }}
+                          >
                             {sChunks.map((c, ci) =>
                               c.isWord ? (
                                 <span key={ci} className="mini-dot-pill">
@@ -1518,9 +1459,9 @@ export const ListeningStudio: React.FC<Props> = ({
                     );
                   })}
             </div>
-          </div>
-        )}
-      </div>
+          </aside>
+        </div>
+      )}
 
       {/* Modal: Import Timestamped .SRT */}
       {showSrtModal && (
@@ -1533,7 +1474,7 @@ export const ListeningStudio: React.FC<Props> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            zIndex: 100,
+            zIndex: 120,
             padding: 16,
           }}
         >
@@ -1546,10 +1487,10 @@ export const ListeningStudio: React.FC<Props> = ({
               Nạp phụ đề .SRT đồng bộ từng câu với Video
             </h3>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
-              Dán nội dung file .SRT chữ Hán của video này vào đây. Mỗi câu sẽ tự gắn mốc giây chính xác — bấm START/REPLAY sẽ phát đúng câu đó và tự dừng khi hết câu!
+              Dán nội dung file .SRT chữ Hán của video này vào đây. Mỗi câu sẽ tự gắn mốc giây chính xác — bấm Phát/Nghe lại sẽ phát đúng câu đó và tự dừng khi hết câu!
             </p>
             <textarea
-              className="dictation-textarea"
+              className="cinema-textarea"
               style={{ minHeight: 170, fontSize: 12, fontFamily: 'monospace' }}
               placeholder={`1\n00:00:06,000 --> 00:00:12,000\n周末你有什么打算？\nCuối tuần bạn có dự định gì?`}
               value={srtDraft}
