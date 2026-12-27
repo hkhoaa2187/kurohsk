@@ -281,6 +281,8 @@ export const GamesHub: React.FC<Props> = ({
               onWordResult={onWordResult}
               onFinishGame={handleFinishGame}
               bestKey={`kurohsk_best_turtle-boss_hsk${level}`}
+              prevBest={getBestScore(`kurohsk_best_turtle-boss_hsk${level}`)}
+              onBackToHub={() => setActiveGame(null)}
             />
           )}
           {activeGame === 'pinyin-blitz' && (
@@ -301,6 +303,8 @@ export const GamesHub: React.FC<Props> = ({
               onWordResult={onWordResult}
               onFinishGame={handleFinishGame}
               bestKey={`kurohsk_best_balloon-pop_hsk${level}`}
+              prevBest={getBestScore(`kurohsk_best_balloon-pop_hsk${level}`)}
+              onBackToHub={() => setActiveGame(null)}
             />
           )}
           {activeGame === 'fishing' && (
@@ -311,6 +315,8 @@ export const GamesHub: React.FC<Props> = ({
               onWordResult={onWordResult}
               onFinishGame={handleFinishGame}
               bestKey={`kurohsk_best_fishing_hsk${level}`}
+              prevBest={getBestScore(`kurohsk_best_fishing_hsk${level}`)}
+              onBackToHub={() => setActiveGame(null)}
             />
           )}
           {activeGame === 'speed-race' && (
@@ -321,6 +327,8 @@ export const GamesHub: React.FC<Props> = ({
               onWordResult={onWordResult}
               onFinishGame={handleFinishGame}
               bestKey={`kurohsk_best_speed-race_hsk${level}`}
+              prevBest={getBestScore(`kurohsk_best_speed-race_hsk${level}`)}
+              onBackToHub={() => setActiveGame(null)}
             />
           )}
           {activeGame === 'context-fill' && (

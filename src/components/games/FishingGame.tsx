@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Flame, RotateCcw, Volume2 } from 'lucide-react';
+import { Volume2 } from 'lucide-react';
 import { VocabItem } from '../../types';
 import { playAudio } from '../../lib/audio';
-import { playCompleteChime, playHintTick, playUnlockChime } from '../../lib/sfx';
+import { playComboCorrect, playGameWrong, playVictoryFanfare } from '../../lib/sfx';
+import { GameHUD } from './GameHUD';
+import { GameResultModal, ScorePopOverlay } from './GameResultModal';
+import { FishSvg, OceanBoatSvg } from './GameSprites';
 
 interface Props {
   words: VocabItem[];
@@ -10,6 +13,8 @@ interface Props {
   onWordResult: (wordId: string, isCorrect: boolean) => void;
   onFinishGame: (score: number, bestKey: string) => void;
   bestKey: string;
+  prevBest?: number;
+  onBackToHub?: () => void;
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -21,7 +26,12 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-const FISH_EMOJIS = ['🐟', '🐠', '🐡', '🦈'];
+const FISH_PALETTES = [
+  { color: '#f97316', accent: '#fde047' },
+  { color: '#ec4899', accent: '#fbcfe8' },
+  { color: '#06b6d4', accent: '#a5f3fc' },
+  { color: '#a855f7', accent: '#e9d5ff' },
+];
 
 export const FishingGame: React.FC<Props> = ({
   words,
@@ -29,14 +39,20 @@ export const FishingGame: React.FC<Props> = ({
   onWordResult,
   onFinishGame,
   bestKey,
+  prevBest = 0,
+  onBackToHub,
 }) => {
   const [seed, setSeed] = useState(0);
   const queue = useMemo(() => shuffle(words).slice(0, Math.min(10, words.length)), [words, seed]);
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
+  const [mistakes, setMistakes] = useState(0);
   const [caughtId, setCaughtId] = useState<string | null>(null);
-  const [splashMsg, setSplashMsg] = useState<string | null>(null);
+  const [caughtRow, setCaughtRow] = useState<number | null>(null);
+  const [screenShake, setScreenShake] = useState(false);
+  const [scorePop, setScorePop] = useState<{ key: number; text: string; tone?: 'jade' | 'coral' | 'amber' } | null>(null);
   const [finished, setFinished] = useState(false);
 
   const cur = queue[idx];
@@ -53,117 +69,154 @@ export const FishingGame: React.FC<Props> = ({
     }
   }, [cur?.id, finished]);
 
-  const handleCast = (fish: VocabItem) => {
+  const handleCast = (fish: VocabItem, rowIndex: number) => {
     if (!cur || caughtId || finished) return;
     if (fish.id === cur.id) {
       setCaughtId(fish.id);
+      setCaughtRow(rowIndex);
       const nc = combo + 1;
       setCombo(nc);
-      const pts = 80 + Math.min(4, nc) * 20;
+      setMaxCombo((m) => Math.max(m, nc));
+      const pts = 90 + Math.min(5, nc) * 20;
       const ns = score + pts;
       setScore(ns);
-      setSplashMsg(`🎣 Câu trúng "${fish.word}" (${fish.word_pinyin}) +${pts} điểm!`);
+      setScorePop({ key: Date.now(), text: `+${pts} · ${fish.word_pinyin}`, tone: 'jade' });
       onWordResult(cur.id, true);
-      playUnlockChime();
+      playComboCorrect(nc);
       setTimeout(() => {
         if (idx + 1 >= queue.length) {
           setFinished(true);
-          playCompleteChime();
+          playVictoryFanfare();
           onFinishGame(ns, bestKey);
         } else {
           setIdx((i) => i + 1);
           setCaughtId(null);
+          setCaughtRow(null);
         }
-      }, 550);
+      }, 620);
     } else {
       setCombo(0);
-      setSplashMsg(`💦 Hụt rồi! "${fish.word}" nghĩa là "${fish.meaning}"`);
+      setMistakes((m) => m + 1);
+      setScreenShake(true);
+      setScorePop({ key: Date.now(), text: `Hụt! "${fish.word}" = ${fish.meaning}`, tone: 'coral' });
       onWordResult(cur.id, false);
-      playHintTick();
+      playGameWrong();
+      setTimeout(() => setScreenShake(false), 280);
     }
   };
 
+  // Keyboard shortcuts 1-4
+  useEffect(() => {
+    if (finished) return;
+    const onKey = (e: KeyboardEvent) => {
+      const n = Number(e.key);
+      if (n >= 1 && n <= 4 && fishes[n - 1]) {
+        e.preventDefault();
+        handleCast(fishes[n - 1], n - 1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fishes, finished, caughtId, cur?.id, combo, score, idx]);
+
+  const restart = () => {
+    setSeed((s) => s + 1);
+    setIdx(0);
+    setScore(0);
+    setCombo(0);
+    setMaxCombo(0);
+    setMistakes(0);
+    setCaughtId(null);
+    setCaughtRow(null);
+    setFinished(false);
+  };
+
   if (finished) {
+    const starsEarned: 1 | 2 | 3 = mistakes <= 1 ? 3 : mistakes <= 3 ? 2 : 1;
     return (
-      <div className="card" style={{ textAlign: 'center', padding: 32 }}>
-        <div style={{ fontSize: 48 }}>🎣🏆</div>
-        <h3 style={{ fontSize: 22, fontWeight: 800, marginTop: 8 }}>Đầy giỏ cá từ vựng!</h3>
-        <p style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
-          Tổng điểm: <strong style={{ color: 'var(--amber)', fontSize: 18 }}>{score}</strong>
-        </p>
-        <button
-          className="btn btn-coral"
-          style={{ marginTop: 18 }}
-          onClick={() => {
-            setSeed((s) => s + 1);
-            setIdx(0);
-            setScore(0);
-            setCombo(0);
-            setCaughtId(null);
-            setSplashMsg(null);
-            setFinished(false);
-          }}
-        >
-          <RotateCcw size={15} /> Câu lượt mới
-        </button>
-      </div>
+      <GameResultModal
+        title="Đầy Giỏ Cá Từ Vựng!"
+        subtitle={`Câu thành công ${queue.length} chú cá · Nhầm ${mistakes} lần`}
+        won
+        score={score}
+        prevBest={prevBest}
+        maxCombo={maxCombo}
+        stars={starsEarned}
+        onReplay={restart}
+        onBackToHub={onBackToHub}
+      />
     );
   }
 
   return (
-    <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-        <span style={{ color: 'var(--text-muted)' }}>
-          Con cá <strong>{idx + 1}</strong> / {queue.length}
-        </span>
-        <span style={{ display: 'inline-flex', gap: 12, fontWeight: 700 }}>
-          {combo >= 2 && (
-            <span style={{ color: 'var(--amber)' }}>
-              <Flame size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> Chuỗi x{combo}
-            </span>
-          )}
-          <span style={{ color: 'var(--jade)' }}>{score} điểm</span>
-        </span>
-      </div>
+    <div className={`card game-stage-card ${screenShake ? 'game-screen-shake' : ''}`}>
+      <ScorePopOverlay pop={scorePop} />
+      <GameHUD current={idx} total={queue.length} score={score} combo={combo} />
 
       {cur && (
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>THẢ CẦN CÂU ĐÚNG CON CÁ:</div>
-          <div style={{ fontSize: 21, fontWeight: 800, marginTop: 2 }}>{cur.meaning}</div>
+        <div className="game-prompt-banner">
+          <div className="game-prompt-sub">THẢ CẦN CÂU ĐÚNG CHÚ CÁ</div>
+          <div className="game-prompt-main">{cur.meaning}</div>
           <button
-            className="btn btn-ghost btn-sm"
-            style={{ marginTop: 6 }}
+            type="button"
+            className="btn-3d btn-3d-amber btn-3d-sm"
+            style={{ marginTop: 8 }}
             onClick={() => playAudio(cur.audio_word, cur.word)}
           >
-            <Volume2 size={14} /> Nghe phát âm
+            <Volume2 size={15} /> Nghe phát âm
           </button>
         </div>
       )}
 
-      <div className="fishing-pond">
-        {fishes.map((f, i) => {
-          const caught = caughtId === f.id;
-          return (
-            <button
-              key={f.id}
-              className={`fish-swim-btn ${i % 2 === 0 ? 'swim-a' : 'swim-b'} ${caught ? 'caught' : ''}`}
-              style={{ animationDelay: `${i * 0.6}s` }}
-              onClick={() => handleCast(f)}
-            >
-              <span style={{ fontSize: 24 }}>{FISH_EMOJIS[i % FISH_EMOJIS.length]}</span>
-              <span className="hanzi" style={{ fontSize: 22, fontWeight: 800 }}>
-                {f.word}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {splashMsg && (
-        <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--amber)' }}>
-          {splashMsg}
+      {/* 2-Layer Ocean Stage */}
+      <div className="ocean-stage">
+        {/* Layer 1: Surface with gentle wave & Kuro's boat */}
+        <div className="ocean-surface">
+          <div className="ocean-boat-bob">
+            <OceanBoatSvg />
+          </div>
+          <div className="ocean-wave-strip" aria-hidden="true" />
         </div>
-      )}
+
+        {/* Dynamic Casting Line */}
+        <div
+          className={`ocean-cast-line ${caughtRow !== null ? 'casting' : ''}`}
+          style={{
+            height: caughtRow !== null ? `${56 + caughtRow * 58}px` : '34px',
+          }}
+        />
+
+        {/* Layer 2: Deep Ocean with rising bubbles & 4 swimming SVG fish */}
+        <div className="ocean-deep">
+          <div className="ocean-bubbles" aria-hidden="true">
+            <span style={{ left: '12%', animationDelay: '0s' }} />
+            <span style={{ left: '34%', animationDelay: '1.1s' }} />
+            <span style={{ left: '68%', animationDelay: '0.5s' }} />
+            <span style={{ left: '86%', animationDelay: '1.7s' }} />
+          </div>
+
+          {fishes.map((f, i) => {
+            const caught = caughtId === f.id;
+            const pal = FISH_PALETTES[i % FISH_PALETTES.length];
+            return (
+              <div key={f.id} className="ocean-fish-lane">
+                <button
+                  type="button"
+                  className={`ocean-fish-btn ${i % 2 === 0 ? 'fish-glide-r' : 'fish-glide-l'} ${
+                    caught ? 'fish-reeled' : ''
+                  }`}
+                  style={{ animationDelay: `${i * 0.55}s` }}
+                  onClick={() => handleCast(f, i)}
+                >
+                  <span className="kbd-corner-badge">{i + 1}</span>
+                  <FishSvg color={pal.color} accent={pal.accent} flip={i % 2 === 1} />
+                  <span className="hanzi ocean-fish-word">{f.word}</span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 };
