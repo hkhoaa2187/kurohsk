@@ -1908,9 +1908,45 @@ html.light .xp-float-badge {
   padding: 16px 16px 12px;
 }
 
-/* Mobile HSK Dropdown & Playlists Responsive Grid */
-.mobile-hsk-select {
+/* Mobile HSK Dropdown, Auth Button, Home Mobile Grids & Playlists Responsive */
+.mobile-hsk-select,
+.mobile-auth-btn,
+.dock-label-short {
   display: none;
+}
+
+.home-hero-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.home-hero-stats {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+
+.home-stat-item {
+  min-width: 96px;
+  text-align: center;
+  padding: 6px 10px;
+}
+
+.home-stat-divider {
+  border-left: 1px solid var(--border);
+}
+
+.home-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.cinema-dock-transport .btn,
+.shadowing-compact .btn {
+  white-space: nowrap;
 }
 
 .mobile-studio-header {
@@ -1955,7 +1991,93 @@ html.light .xp-float-badge {
 
 /* Dedicated Mobile-First Zero-Scroll Listening Studio (<= 768px) */
 @media (max-width: 768px) {
+  .mobile-auth-btn {
+    display: inline-flex;
+  }
+
+  .search-wrap {
+    flex: 1;
+    width: auto;
+    max-width: none;
+  }
+
+  .topbar-left {
+    flex: 1;
+  }
+
+  /* Hide fixed bottom nav while virtual keyboard is open so typing area stays roomy */
+  body.kb-open .mobile-bottom-nav {
+    display: none !important;
+  }
+
+  body.kb-open .content-area {
+    padding-bottom: 12px;
+  }
+
+  /* Home Dashboard compact mobile grids */
+  .home-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .home-hero-actions .btn {
+    padding: 9px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .home-cta-primary {
+    grid-column: 1 / -1;
+  }
+
+  .home-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .home-stat-item {
+    min-width: 0;
+    padding: 4px 4px;
+  }
+
+  .home-steps-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    padding-bottom: 4px;
+  }
+
+  .home-steps-grid > button {
+    flex: 0 0 215px;
+    scroll-snap-align: start;
+  }
+
+  /* Compact Flashcard on Mobile */
+  .flashcard {
+    padding: 20px 16px;
+    min-height: 250px;
+  }
+
   .watch-toolbar {
+    display: none;
+  }
+
+  .dock-label-full {
+    display: none;
+  }
+
+  .dock-label-short {
+    display: inline;
+  }
+
+  .shadowing-btn-label {
     display: none;
   }
 

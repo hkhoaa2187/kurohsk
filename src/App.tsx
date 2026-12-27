@@ -585,7 +585,7 @@ export function App() {
             <Search size={15} className="search-icon" />
             <input
               className="search-input"
-              placeholder="Tra từ điển HSK 1–6 (Hán tự, Pinyin, nghĩa Việt)..."
+              placeholder="Tra từ HSK 1–6 (Hán, Pinyin, nghĩa)..."
               value={searchQuery}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
@@ -721,6 +721,29 @@ export function App() {
             >
               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
             </button>
+
+            {/* Mobile Account / Login button (since sidebar is hidden on mobile) */}
+            {supabase && (
+              session ? (
+                <button
+                  className="icon-btn mobile-auth-btn"
+                  title={`@${session.username} · Bấm để đăng xuất`}
+                  onClick={handleSignOut}
+                  style={{ color: 'var(--jade)', borderColor: 'var(--jade)' }}
+                >
+                  <Cloud size={16} />
+                </button>
+              ) : (
+                <button
+                  className="icon-btn mobile-auth-btn"
+                  title="Đăng nhập đồng bộ Cloud"
+                  onClick={() => setShowAuthModal(true)}
+                  style={{ color: 'var(--coral)', borderColor: 'var(--coral)' }}
+                >
+                  <LogIn size={16} />
+                </button>
+              )
+            )}
           </div>
         </header>
 
@@ -827,6 +850,7 @@ export function App() {
               onToggleStar={handleToggleStar}
               onCompleteItem={handleCompleteDictation}
               onInspectHanzi={(ch) => setInspectHanziChar(ch)}
+              onOpenPlaylists={() => setSection('playlists')}
             />
           ) : (
             <PlaylistsView

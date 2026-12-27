@@ -11,6 +11,7 @@ interface Props {
   onToggleStar: (id: string) => void;
   onCompleteItem: (wordId: string, hadMistake: boolean) => void;
   onInspectHanzi?: (char: string) => void;
+  onOpenPlaylists?: () => void;
 }
 
 export function extractYoutubeId(input: string): string | null {
@@ -40,6 +41,7 @@ export const FreeDictationView: React.FC<Props> = ({
   onToggleStar,
   onCompleteItem,
   onInspectHanzi,
+  onOpenPlaylists,
 }) => {
   const [urlInput, setUrlInput] = useState('');
   const [titleInput, setTitleInput] = useState('');
@@ -84,11 +86,18 @@ export const FreeDictationView: React.FC<Props> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 1320, margin: '0 auto' }}>
       <div className="card" style={{ padding: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <Youtube size={18} color="#ff4e45" />
-          <h2 style={{ fontSize: 18, fontWeight: 800 }}>
-            Nghe Chép Tự Do (Dán link YouTube tiếng Trung bất kỳ)
-          </h2>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Youtube size={18} color="#ff4e45" />
+            <h2 style={{ fontSize: 18, fontWeight: 800 }}>
+              Nghe Chép Tự Do (YouTube bất kỳ)
+            </h2>
+          </div>
+          {onOpenPlaylists && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onOpenPlaylists}>
+              <Youtube size={14} color="var(--coral)" /> Thư viện 76 bài khóa HSK 3–5 →
+            </button>
+          )}
         </div>
         <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12 }}>
           Dán link vlog, phim Hoa ngữ, podcast hoặc tin tức YouTube. Hệ thống tự cắt đoạn 6 giây để tự dừng sạch sẽ — bạn có thể bấm nút <strong>Nạp .SRT</strong> trong phòng nghe để chấm tự động từng chữ Hán.

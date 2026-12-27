@@ -307,6 +307,14 @@ export const ListeningStudio: React.FC<Props> = ({
           onReady: (ev: any) => {
             if (destroyed) return;
             ytPlayerRef.current = ev.target;
+            try {
+              const iframe = ev.target.getIframe?.();
+              if (iframe) {
+                iframe.setAttribute('playsinline', '1');
+                iframe.setAttribute('webkit-playsinline', '1');
+                iframe.removeAttribute('allowfullscreen');
+              }
+            } catch {}
             setYtReady(true);
             setYtDuration(ev.target.getDuration?.() || 0);
             try {
@@ -329,6 +337,7 @@ export const ListeningStudio: React.FC<Props> = ({
 
     return () => {
       destroyed = true;
+      document.body.classList.remove('kb-open');
       if (ytPlayerRef.current) {
         try {
           ytPlayerRef.current.destroy();
@@ -1353,15 +1362,17 @@ export const ListeningStudio: React.FC<Props> = ({
 
               <button className="btn btn-coral btn-sm cinema-play-btn" onClick={handleStartOrPause}>
                 {activePlaying ? <Pause size={15} /> : <Play size={15} fill="currentColor" />}
-                {activePlaying ? 'Tạm dừng' : 'Phát câu'}
+                <span className="dock-label-full">{activePlaying ? 'Tạm dừng' : 'Phát câu'}</span>
+                <span className="dock-label-short">{activePlaying ? 'Dừng' : 'Phát'}</span>
               </button>
 
               <button
-                className="btn btn-amber btn-sm"
+                className="btn btn-amber btn-sm cinema-replay-btn"
                 onClick={handleReplay}
                 title="Nghe lại câu này (Ctrl + Space)"
               >
-                <RotateCcw size={14} /> Nghe lại
+                <RotateCcw size={14} />
+                <span>Nghe lại</span>
               </button>
 
               <button
@@ -1540,6 +1551,8 @@ export const ListeningStudio: React.FC<Props> = ({
                   : 'Gõ chữ Hán hoặc Pinyin bạn nghe được...'
               }
               value={input}
+              onFocus={() => document.body.classList.add('kb-open')}
+              onBlur={() => document.body.classList.remove('kb-open')}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && matchResult.isExact) {

@@ -201,10 +201,10 @@ export const VocabView: React.FC<Props> = ({
               transition: touchStartX === null ? 'transform 0.2s ease, border-color 0.2s' : 'none',
             }}
           >
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
               {flipped
-                ? 'MẶT SAU · Đọc cả câu ví dụ · Vuốt phải = Thuộc, vuốt trái = Lưu sao'
-                : 'MẶT TRƯỚC · Chạm để lật · Vuốt phải = Thuộc · Vuốt trái = Lưu sao'}
+                ? 'MẶT SAU · Vuốt phải = Thuộc · Vuốt trái = Lưu sao'
+                : 'MẶT TRƯỚC · Chạm để lật · Vuốt phải/trái'}
             </div>
 
             <div className="hanzi" style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.15 }}>
@@ -358,6 +358,7 @@ export const VocabView: React.FC<Props> = ({
 
             <button
               className={`btn ${known.has(current.id) ? 'btn-jade' : 'btn-ghost'}`}
+              style={{ whiteSpace: 'nowrap' }}
               onClick={() => {
                 onMarkKnown(current.id, !known.has(current.id));
                 if (!known.has(current.id) && idx < words.length - 1) {
@@ -366,7 +367,7 @@ export const VocabView: React.FC<Props> = ({
               }}
             >
               <CheckCircle2 size={16} />
-              {known.has(current.id) ? 'Đã thuộc' : 'Đánh dấu đã thuộc'}
+              {known.has(current.id) ? 'Đã thuộc' : 'Thuộc rồi'}
             </button>
 
             <button

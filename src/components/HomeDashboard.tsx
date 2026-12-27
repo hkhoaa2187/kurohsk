@@ -98,47 +98,47 @@ export const HomeDashboard: React.FC<Props> = ({
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4, maxWidth: 580 }}>
               {kuroStatusText}
             </p>
-            <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
-              <button className="btn btn-jade" onClick={onOpenDailyMix}>
+            <div className="home-hero-actions">
+              <button className="btn btn-jade home-cta-primary" onClick={onOpenDailyMix}>
                 <Zap size={16} /> Phiên học hôm nay (5 phút)
               </button>
               <button
                 className="btn btn-coral"
                 onClick={() => onSelectLessonAndGo(bai, 'listening')}
               >
-                <Headphones size={16} /> Vào phòng Nghe Chép (Bài {bai})
+                <Headphones size={16} /> Nghe Chép B{bai}
               </button>
               <button
                 className="btn btn-amber"
                 onClick={() => onSelectLessonAndGo(bai, 'vocabulary')}
               >
-                <BookOpen size={16} /> Học Flashcard Bài {bai}
+                <BookOpen size={16} /> Flashcard B{bai}
               </button>
               {dueSrsCount > 0 && (
                 <button className="btn btn-ghost" onClick={() => onNavigate('review')}>
-                  <Brain size={16} /> Ôn SRS ({dueSrsCount} từ)
+                  <Brain size={16} /> Ôn SRS ({dueSrsCount})
                 </button>
               )}
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ minWidth: 96, textAlign: 'center', padding: '6px 10px' }}>
-            <Flame size={22} color="var(--amber)" style={{ margin: '0 auto 4px' }} />
-            <div style={{ fontSize: 22, fontWeight: 800 }}>{stats.streak}</div>
+        <div className="home-hero-stats">
+          <div className="home-stat-item">
+            <Flame size={20} color="var(--amber)" style={{ margin: '0 auto 4px' }} />
+            <div style={{ fontSize: 20, fontWeight: 800 }}>{stats.streak}</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Ngày Streak</div>
           </div>
-          <div style={{ minWidth: 96, textAlign: 'center', padding: '6px 10px', borderLeft: '1px solid var(--border)' }}>
-            <Target size={22} color="var(--coral)" style={{ margin: '0 auto 4px' }} />
-            <div style={{ fontSize: 22, fontWeight: 800 }}>{goalPct}%</div>
+          <div className="home-stat-item home-stat-divider">
+            <Target size={20} color="var(--coral)" style={{ margin: '0 auto 4px' }} />
+            <div style={{ fontSize: 20, fontWeight: 800 }}>{goalPct}%</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               {stats.todayCount}/{stats.dailyGoal} hôm nay
             </div>
           </div>
-          <div style={{ minWidth: 96, textAlign: 'center', padding: '6px 10px', borderLeft: '1px solid var(--border)' }}>
-            <Sparkles size={22} color="var(--jade)" style={{ margin: '0 auto 4px' }} />
-            <div style={{ fontSize: 22, fontWeight: 800 }}>{knownCount}</div>
+          <div className="home-stat-item home-stat-divider">
+            <Sparkles size={20} color="var(--jade)" style={{ margin: '0 auto 4px' }} />
+            <div style={{ fontSize: 20, fontWeight: 800 }}>{knownCount}</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Từ đã thuộc</div>
           </div>
         </div>
@@ -218,11 +218,11 @@ export const HomeDashboard: React.FC<Props> = ({
       </div>
 
       {/* 5-Step Recommended Study Method per Lesson */}
-      <div className="card">
+      <div className="card home-steps-card">
         <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>
           🎯 Phương pháp học 1 bài hiệu quả (5 bước)
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
+        <div className="home-steps-grid">
           {[
             {
               step: 'Bước 1',

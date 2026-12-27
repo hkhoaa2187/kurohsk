@@ -133,16 +133,20 @@ export const ShadowingRecorder: React.FC<Props> = ({ targetText, compact = false
               className="btn btn-ghost btn-sm"
               onClick={startRecording}
               title="Ghi âm nhại theo câu hiện tại (Shadowing)"
+              aria-label="Ghi âm nhại theo"
             >
-              <Mic size={14} color="var(--coral)" /> Nhại theo
+              <Mic size={14} color="var(--coral)" />{' '}
+              <span className="shadowing-btn-label">Nhại theo</span>
             </button>
           ) : (
             <button
               type="button"
               className="btn btn-coral btn-sm shadowing-rec-active"
               onClick={stopRecording}
+              aria-label="Dừng ghi âm"
             >
-              <Square size={12} fill="currentColor" /> Dừng ghi
+              <Square size={12} fill="currentColor" />{' '}
+              <span className="shadowing-btn-label">Dừng ghi</span>
             </button>
           )}
           {audioUrl && !recording && (
@@ -151,8 +155,10 @@ export const ShadowingRecorder: React.FC<Props> = ({ targetText, compact = false
               className="btn btn-jade btn-sm"
               onClick={playMine}
               title="Nghe lại giọng bạn vừa ghi âm"
+              aria-label="Nghe lại giọng bạn"
             >
-              <Play size={12} fill="currentColor" /> Nghe lại
+              <Play size={12} fill="currentColor" />{' '}
+              <span className="shadowing-btn-label">Nghe lại</span>
             </button>
           )}
         </div>
