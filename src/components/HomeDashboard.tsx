@@ -119,7 +119,7 @@ export const HomeDashboard: React.FC<Props> = ({
                 className="btn btn-ghost"
                 onClick={() => onNavigate('games')}
               >
-                <Gamepad2 size={16} color="var(--coral)" /> 29 Game YCT
+                <Gamepad2 size={16} color="var(--coral)" /> Game HSK {level}
               </button>
               {dueSrsCount > 0 && (
                 <button className="btn btn-ghost" onClick={() => onNavigate('review')}>

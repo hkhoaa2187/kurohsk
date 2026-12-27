@@ -484,7 +484,7 @@ export function App() {
     },
     { id: 'playlists', label: 'Bài khóa Video', icon: <Youtube size={18} /> },
     { id: 'free-dictation', label: 'Nghe Chép Tự Do', icon: <Radio size={18} /> },
-    { id: 'games', label: 'Trò chơi YCT', icon: <Gamepad2 size={18} />, badge: '29', badgeTone: 'amber' },
+    { id: 'games', label: 'Đấu trường Game', icon: <Gamepad2 size={18} />, badge: 'HSK', badgeTone: 'amber' },
   ];
 
   const goalPct = Math.min(100, Math.round((stats.todayCount / stats.dailyGoal) * 100));
@@ -797,7 +797,7 @@ export function App() {
               </div>
             }
           >
-          {loadingLevel && section !== 'playlists' && section !== 'home' && section !== 'free-dictation' && section !== 'games' ? (
+          {loadingLevel && section !== 'playlists' && section !== 'home' && section !== 'free-dictation' ? (
             <div className="card" style={{ textAlign: 'center', padding: 40 }}>
               <Sparkles size={28} color="var(--coral)" style={{ margin: '0 auto 10px' }} />
               <div>Đang tải dữ liệu HSK {level}...</div>
@@ -893,7 +893,19 @@ export function App() {
               onOpenPlaylists={() => setSection('playlists')}
             />
           ) : section === 'games' ? (
-            <GamesHub />
+            <GamesHub
+              level={level}
+              bai={bai}
+              lessons={lessons}
+              lessonWords={lessonWords}
+              allLevelWords={currentLevelWords}
+              onChangeLesson={(b) => setBai(b)}
+              onWordResult={handleAnswerResult}
+              onGameBonusXp={(xp) => {
+                setStats(addActivity(xp, 1));
+                setActivityLog(getActivityLog());
+              }}
+            />
           ) : (
             <PlaylistsView
               meta={meta}
