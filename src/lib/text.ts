@@ -9,7 +9,8 @@ const TONE_MAP: Record<string, string> = {
   ǖ: 'v', ǘ: 'v', ǚ: 'v', ǜ: 'v', ü: 'v',
 };
 
-export function stripToneMarks(str: string): string {
+export function stripToneMarks(str: string | null | undefined): string {
+  if (!str) return '';
   return str
     .toLowerCase()
     .split('')
@@ -70,7 +71,8 @@ export function tokenizeSentence(sentence: string, focusWord?: string): TokenChu
 }
 
 /** Normalize Hanzi string by stripping punctuation and whitespace for dictation comparison */
-export function extractHanzi(str: string): string {
+export function extractHanzi(str: string | null | undefined): string {
+  if (!str) return '';
   return (str.match(/[\u4e00-\u9fff]/g) || []).join('');
 }
 
@@ -99,7 +101,7 @@ export function getHanziPinyinList(sentence: string): string[] {
 }
 
 /** Normalize Pinyin string by stripping tones, punctuation, and spaces */
-export function normalizePinyin(str: string): string {
+export function normalizePinyin(str: string | null | undefined): string {
   return stripToneMarks(str).replace(/[^a-z0-9]/g, '');
 }
 

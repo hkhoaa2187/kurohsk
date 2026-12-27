@@ -261,10 +261,10 @@ export function App() {
     for (let i = 0; i < allLoadedWords.length; i++) {
       const w = allLoadedWords[i];
       if (
-        w.word.includes(q) ||
+        (w.word || '').includes(q) ||
         stripToneMarks(w.word_pinyin).includes(normQ) ||
         stripToneMarks(w.meaning).includes(normQ) ||
-        stripToneMarks(w.am_han_viet || '').includes(normQ)
+        stripToneMarks(w.am_han_viet).includes(normQ)
       ) {
         out.push(w);
         if (out.length >= 25) break;
