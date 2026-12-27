@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Brain,
@@ -11,6 +11,8 @@ import {
   LogOut,
   Menu,
   Moon,
+  Network,
+  Radio,
   Search,
   Sparkles,
   Star,
@@ -21,6 +23,7 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import {
+  CustomYoutubeLesson,
   HskMeta,
   LessonProgress,
   NavSection,
@@ -32,9 +35,14 @@ import {
 } from './types';
 import {
   addActivity,
+  buyStreakFreeze,
+  deleteCustomVideo,
+  getActivityLog,
+  getCustomVideos,
   getKnown,
   getLastLocation,
   getLessonProgressMap,
+  getQuizHistory,
   getSavedTheme,
   getSrsMap,
   getStars,
@@ -42,6 +50,7 @@ import {
   hydrateAllLocal,
   markKnown,
   recordSrsResult,
+  saveCustomVideo,
   saveLastLocation,
   saveTheme,
   setStudyPath,
@@ -60,22 +69,57 @@ import {
 } from './lib/supabase';
 import { playAudio, stopAudio } from './lib/audio';
 import { stripToneMarks } from './lib/text';
-import { ListeningStudio } from './components/ListeningStudio';
-import { HomeDashboard } from './components/HomeDashboard';
-import { VocabView } from './components/VocabView';
-import { PracticeQuiz } from './components/PracticeQuiz';
-import { ReviewSrs } from './components/ReviewSrs';
-import { PlaylistsView } from './components/PlaylistsView';
-import { AuthModal } from './components/AuthModal';
+import { buildRoute, parseRoute } from './lib/router';
 import { KuroLogo } from './components/KuroLogo';
 
+const ListeningStudio = lazy(() =>
+  import('./components/ListeningStudio').then((m) => ({ default: m.ListeningStudio }))
+);
+const HomeDashboard = lazy(() =>
+  import('./components/HomeDashboard').then((m) => ({ default: m.HomeDashboard }))
+);
+const VocabView = lazy(() =>
+  import('./components/VocabView').then((m) => ({ default: m.VocabView }))
+);
+const PracticeQuiz = lazy(() =>
+  import('./components/PracticeQuiz').then((m) => ({ default: m.PracticeQuiz }))
+);
+const ReviewSrs = lazy(() =>
+  import('./components/ReviewSrs').then((m) => ({ default: m.ReviewSrs }))
+);
+const PlaylistsView = lazy(() =>
+  import('./components/PlaylistsView').then((m) => ({ default: m.PlaylistsView }))
+);
+const FreeDictationView = lazy(() =>
+  import('./components/FreeDictationView').then((m) => ({ default: m.FreeDictationView }))
+);
+const AuthModal = lazy(() =>
+  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const DailyMixModal = lazy(() =>
+  import('./components/DailyMixModal').then((m) => ({ default: m.DailyMixModal }))
+);
+const HanVietNetworkModal = lazy(() =>
+  import('./components/HanVietNetworkModal').then((m) => ({ default: m.HanVietNetworkModal }))
+);
+
 export function App() {
-  const initLoc = useMemo(() => getLastLocation(), []);
-  const [section, setSection] = useState<NavSection>('listening');
-  const [level, setLevel] = useState<number>(initLoc.level);
-  const [bai, setBai] = useState<number>(initLoc.bai);
+  const initRoute = useMemo(() => {
+    const loc = getLastLocation();
+    const parsed = parseRoute(window.location.pathname);
+    return {
+      section: parsed.section || (window.location.pathname === '/' ? 'listening' : 'home'),
+      level: parsed.level || loc.level,
+      bai: parsed.bai || loc.bai,
+    };
+  }, []);
+
+  const [section, setSection] = useState<NavSection>(initRoute.section);
+  const [level, setLevel] = useState<number>(initRoute.level);
+  const [bai, setBai] = useState<number>(initRoute.bai);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => getSavedTheme());
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const isPoppingRef = useRef<boolean>(false);
 
   const [meta, setMeta] = useState<HskMeta | null>(null);
   const [videosByLevel, setVideosByLevel] = useState<VideosByLevel>({});
@@ -90,6 +134,12 @@ export function App() {
     () => getLessonProgressMap()
   );
   const [stats, setStats] = useState<UserStats>(() => getUserStats());
+  const [activityLog, setActivityLog] = useState<Record<string, number>>(() => getActivityLog());
+  const [customVideos, setCustomVideos] = useState<CustomYoutubeLesson[]>(() => getCustomVideos());
+
+  // Modals: Daily Mix & Hán-Việt Network
+  const [showDailyMix, setShowDailyMix] = useState(false);
+  const [inspectHanziChar, setInspectHanziChar] = useState<string | null>(null);
 
   // Global Dictionary Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -115,6 +165,9 @@ export function App() {
       stats: getUserStats(),
       last_level: level,
       last_bai: bai,
+      quiz_history: getQuizHistory(),
+      activity_log: getActivityLog(),
+      custom_videos: getCustomVideos(),
     };
 
     fetchCloudState(session.token).then(async ({ state: cloud, invalidSession }) => {
@@ -132,6 +185,8 @@ export function App() {
       setSrsMap(merged.srs_map);
       setLessonProgressMap(merged.lesson_progress);
       setStats(merged.stats);
+      if (merged.activity_log) setActivityLog(merged.activity_log);
+      if (merged.custom_videos) setCustomVideos(merged.custom_videos);
       if (merged.last_level >= 1 && merged.last_level <= 6) {
         setLevel(merged.last_level);
         setBai(merged.last_bai || 1);
@@ -159,11 +214,14 @@ export function App() {
         stats,
         last_level: level,
         last_bai: bai,
+        quiz_history: getQuizHistory(),
+        activity_log: activityLog,
+        custom_videos: customVideos,
       });
       setSyncStatus(ok ? 'synced' : 'error');
     }, 1000);
     return () => clearTimeout(timer);
-  }, [session?.token, stars, known, srsMap, lessonProgressMap, stats, level, bai]);
+  }, [session?.token, stars, known, srsMap, lessonProgressMap, stats, level, bai, activityLog, customVideos]);
 
   const handleSignOut = async () => {
     const tok = session?.token || '';
@@ -179,22 +237,43 @@ export function App() {
     saveTheme(theme);
   }, [theme]);
 
-  // Save last location
+  // Save last location & sync URL route (supports Browser Back/Forward & shareable links)
   useEffect(() => {
     saveLastLocation(level, bai);
-  }, [level, bai]);
+    const nextUrl = buildRoute(section, level, bai);
+    if (isPoppingRef.current) {
+      isPoppingRef.current = false;
+      return;
+    }
+    if (window.location.pathname !== nextUrl) {
+      window.history.pushState(null, '', nextUrl);
+    }
+  }, [section, level, bai]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const parsed = parseRoute(window.location.pathname);
+      isPoppingRef.current = true;
+      stopAudio();
+      if (parsed.level) setLevel(parsed.level);
+      if (parsed.bai) setBai(parsed.bai);
+      if (parsed.section) setSection(parsed.section);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   // Load meta.json & videos.json
   useEffect(() => {
-    fetch('./data/meta.json')
+    fetch('/data/meta.json')
       .then((r) => r.json())
       .then((m: HskMeta) => setMeta(m))
       .catch(console.error);
-    fetch('./data/videos.json')
+    fetch('/data/videos.json')
       .then((r) => r.json())
       .then((v: VideosByLevel) => setVideosByLevel(v))
       .catch(() => {});
-    fetch('./data/video_segments.json')
+    fetch('/data/video_segments.json')
       .then((r) => r.json())
       .then((vt: VideoTimelinesMap) => setVideoTimelines(vt))
       .catch(() => {});
@@ -208,7 +287,7 @@ export function App() {
       return;
     }
     setLoadingLevel(true);
-    fetch(`./data/hsk${level}.json`)
+    fetch(`/data/hsk${level}.json`)
       .then((r) => r.json())
       .then((items: VocabItem[]) => {
         if (!cancelled) {
@@ -228,7 +307,7 @@ export function App() {
   useEffect(() => {
     const timer = setTimeout(() => {
       [1, 2, 3, 4, 5, 6].forEach((lv) => {
-        fetch(`./data/hsk${lv}.json`)
+        fetch(`/data/hsk${lv}.json`)
           .then((r) => r.json())
           .then((items: VocabItem[]) => {
             setLevelCache((prev) => (prev[lv] ? prev : { ...prev, [lv]: items }));
@@ -299,12 +378,14 @@ export function App() {
     if (isKnown) {
       setSrsMap(recordSrsResult(id, true));
       setStats(addActivity(5, 1));
+      setActivityLog(getActivityLog());
     }
   };
 
   const handleAnswerResult = (wordId: string, isCorrect: boolean) => {
     setSrsMap(recordSrsResult(wordId, isCorrect));
     setStats(addActivity(isCorrect ? 10 : 2, 1));
+    setActivityLog(getActivityLog());
   };
 
   const handleCompleteDictation = (wordId: string, hadMistake: boolean) => {
@@ -317,6 +398,13 @@ export function App() {
     );
     setSrsMap(recordSrsResult(wordId, !hadMistake));
     setStats(addActivity(hadMistake ? 8 : 15, 1));
+    setActivityLog(getActivityLog());
+  };
+
+  const handleBuyFreeze = () => {
+    const res = buyStreakFreeze();
+    setStats(res.stats);
+    return { ok: res.ok, msg: res.msg };
   };
 
   const navItems: {
@@ -344,6 +432,7 @@ export function App() {
       badgeTone: 'amber',
     },
     { id: 'playlists', label: 'Bài khóa Video', icon: <Youtube size={18} /> },
+    { id: 'free-dictation', label: 'Nghe Chép Tự Do', icon: <Radio size={18} />, badge: 'NEW', badgeTone: 'amber' },
   ];
 
   const goalPct = Math.min(100, Math.round((stats.todayCount / stats.dailyGoal) * 100));
@@ -542,6 +631,20 @@ export function App() {
                       <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                         <button
                           className="icon-btn"
+                          title="Mạng lưới gốc Hán-Việt"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            const firstCjk = (w.word || '').split('').find((c) => /[\u4e00-\u9fff]/.test(c));
+                            if (firstCjk) {
+                              setInspectHanziChar(firstCjk);
+                              setSearchFocused(false);
+                            }
+                          }}
+                        >
+                          <Network size={14} />
+                        </button>
+                        <button
+                          className="icon-btn"
                           title="Nghe từ"
                           onMouseDown={(e) => {
                             e.preventDefault();
@@ -598,7 +701,15 @@ export function App() {
 
         {/* CONTENT AREA */}
         <main className="content-area">
-          {loadingLevel && section !== 'playlists' && section !== 'home' ? (
+          <Suspense
+            fallback={
+              <div className="card" style={{ textAlign: 'center', padding: 40 }}>
+                <Sparkles size={28} color="var(--coral)" style={{ margin: '0 auto 10px' }} />
+                <div>Đang tải giao diện...</div>
+              </div>
+            }
+          >
+          {loadingLevel && section !== 'playlists' && section !== 'home' && section !== 'free-dictation' ? (
             <div className="card" style={{ textAlign: 'center', padding: 40 }}>
               <Sparkles size={28} color="var(--coral)" style={{ margin: '0 auto 10px' }} />
               <div>Đang tải dữ liệu HSK {level}...</div>
@@ -612,10 +723,13 @@ export function App() {
               knownCount={known.size}
               dueSrsCount={dueSrsCount}
               lessonProgressMap={lessonProgressMap}
+              activityLog={activityLog}
               onSelectLevel={handleSelectLevel}
               onSelectLessonAndGo={handleSelectLessonAndGo}
               onNavigate={setSection}
               onSelectStudyPath={(p) => setStats(setStudyPath(p))}
+              onOpenDailyMix={() => setShowDailyMix(true)}
+              onBuyFreeze={handleBuyFreeze}
             />
           ) : section === 'listening' ? (
             (() => {
@@ -635,6 +749,7 @@ export function App() {
                   onChangeLesson={(b) => setBai(b)}
                   onToggleStar={handleToggleStar}
                   onCompleteItem={handleCompleteDictation}
+                  onInspectHanzi={(ch) => setInspectHanziChar(ch)}
                 />
               );
             })()
@@ -649,6 +764,7 @@ export function App() {
               onChangeLesson={(b) => setBai(b)}
               onToggleStar={handleToggleStar}
               onMarkKnown={handleMarkKnown}
+              onInspectHanzi={(ch) => setInspectHanziChar(ch)}
             />
           ) : section === 'practice' ? (
             <PracticeQuiz
@@ -673,7 +789,19 @@ export function App() {
                 setSrsMap(getSrsMap());
                 setLessonProgressMap(getLessonProgressMap());
                 setStats(getUserStats());
+                setActivityLog(getActivityLog());
+                setCustomVideos(getCustomVideos());
               }}
+            />
+          ) : section === 'free-dictation' ? (
+            <FreeDictationView
+              customVideos={customVideos}
+              stars={stars}
+              onSaveVideo={(v) => setCustomVideos(saveCustomVideo(v))}
+              onDeleteVideo={(vid) => setCustomVideos(deleteCustomVideo(vid))}
+              onToggleStar={handleToggleStar}
+              onCompleteItem={handleCompleteDictation}
+              onInspectHanzi={(ch) => setInspectHanziChar(ch)}
             />
           ) : (
             <PlaylistsView
@@ -687,14 +815,64 @@ export function App() {
               }}
             />
           )}
+          </Suspense>
         </main>
+
+        {/* MOBILE BOTTOM NAVIGATION BAR (< 768px) */}
+        <nav className="mobile-bottom-nav" aria-label="Điều hướng di động">
+          {[
+            { id: 'home' as NavSection, label: 'Trang chủ', icon: <Home size={19} /> },
+            { id: 'listening' as NavSection, label: 'Nghe chép', icon: <Headphones size={19} /> },
+            { id: 'vocabulary' as NavSection, label: 'Từ vựng', icon: <BookOpen size={19} /> },
+            { id: 'practice' as NavSection, label: 'Quiz', icon: <GraduationCap size={19} /> },
+            { id: 'review' as NavSection, label: 'SRS', icon: <Brain size={19} /> },
+            { id: 'free-dictation' as NavSection, label: 'YouTube', icon: <Radio size={19} /> },
+          ].map((item) => (
+            <button
+              key={item.id}
+              className={`mobile-nav-btn ${section === item.id ? 'active' : ''}`}
+              onClick={() => {
+                stopAudio();
+                setSection(item.id);
+              }}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
       </div>
-      {showAuthModal && (
-        <AuthModal
-          onClose={() => setShowAuthModal(false)}
-          onSuccess={(s) => setSession(s)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {showAuthModal && (
+          <AuthModal
+            onClose={() => setShowAuthModal(false)}
+            onSuccess={(s) => setSession(s)}
+          />
+        )}
+        {showDailyMix && (
+          <DailyMixModal
+            allWords={allLoadedWords}
+            lessonWords={lessonWords}
+            srsMap={srsMap}
+            onRecordSrs={handleAnswerResult}
+            onCompleteDictation={handleCompleteDictation}
+            onFinishBonus={() => {
+              setStats(addActivity(25, 1));
+              setActivityLog(getActivityLog());
+            }}
+            onClose={() => setShowDailyMix(false)}
+          />
+        )}
+        {inspectHanziChar && (
+          <HanVietNetworkModal
+            initialChar={inspectHanziChar}
+            allWords={allLoadedWords}
+            stars={stars}
+            onToggleStar={handleToggleStar}
+            onClose={() => setInspectHanziChar(null)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

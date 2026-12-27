@@ -1,3 +1,6 @@
+const PRIMARY_AUDIO_BASE = 'https://duyanhdao101020.github.io/hsk-rush-audio/';
+const FALLBACK_AUDIO_BASE = (import.meta.env.VITE_FALLBACK_AUDIO_BASE as string | undefined) || '';
+
 let currentAudio: HTMLAudioElement | null = null;
 
 export function stopAudio(): void {
@@ -9,6 +12,12 @@ export function stopAudio(): void {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }
+}
+
+function getFallbackUrl(url: string): string | null {
+  if (!FALLBACK_AUDIO_BASE || !url.startsWith(PRIMARY_AUDIO_BASE)) return null;
+  const base = FALLBACK_AUDIO_BASE.endsWith('/') ? FALLBACK_AUDIO_BASE : `${FALLBACK_AUDIO_BASE}/`;
+  return base + url.slice(PRIMARY_AUDIO_BASE.length);
 }
 
 export function playAudio(
@@ -24,8 +33,8 @@ export function playAudio(
   stopAudio();
   const rate = options?.rate ?? 1;
 
-  if (url) {
-    const audio = new Audio(url);
+  const tryUrl = (targetUrl: string, canTryMirror: boolean) => {
+    const audio = new Audio(targetUrl);
     audio.playbackRate = rate;
     currentAudio = audio;
     audio.onplay = () => options?.onStart?.();
@@ -33,21 +42,27 @@ export function playAudio(
       if (currentAudio === audio) currentAudio = null;
       options?.onEnd?.();
     };
-    audio.onerror = () => {
+    const handleFailure = () => {
       if (currentAudio === audio) currentAudio = null;
+      if (canTryMirror) {
+        const mirror = getFallbackUrl(targetUrl);
+        if (mirror) {
+          tryUrl(mirror, false);
+          return;
+        }
+      }
       if (fallbackText) {
         speakFallback(fallbackText, rate, options?.onStart, options?.onEnd);
       } else {
         options?.onError?.();
       }
     };
-    audio.play().catch(() => {
-      if (fallbackText) {
-        speakFallback(fallbackText, rate, options?.onStart, options?.onEnd);
-      } else {
-        options?.onEnd?.();
-      }
-    });
+    audio.onerror = handleFailure;
+    audio.play().catch(handleFailure);
+  };
+
+  if (url) {
+    tryUrl(url, true);
     return;
   }
 

@@ -34,7 +34,8 @@ export type NavSection =
   | 'vocabulary'
   | 'practice'
   | 'review'
-  | 'playlists';
+  | 'playlists'
+  | 'free-dictation';
 
 export type DictationDifficulty = 'easy' | 'normal' | 'hard';
 
@@ -94,6 +95,13 @@ export interface QuizHistoryEntry {
   avgMs: number;
 }
 
+export interface CustomYoutubeLesson {
+  id: string;
+  videoId: string;
+  title: string;
+  createdAt: number;
+}
+
 export interface UserStats {
   streak: number;
   lastActiveDate: string | null;
@@ -102,4 +110,6 @@ export interface UserStats {
   dailyGoal: number;
   totalXP: number;
   studyPath?: StudyPath;
+  streakFreezes?: number;
+  lastFreezeUsedDate?: string | null;
 }

@@ -1,4 +1,11 @@
-import { LessonProgress, QuizHistoryEntry, SrsEntry, StudyPath, UserStats } from '../types';
+import {
+  CustomYoutubeLesson,
+  LessonProgress,
+  QuizHistoryEntry,
+  SrsEntry,
+  StudyPath,
+  UserStats,
+} from '../types';
 
 const KEYS = {
   STARS: 'baohsk_stars_v1',
@@ -7,6 +14,8 @@ const KEYS = {
   LESSONS: 'baohsk_lessons_v1',
   STATS: 'baohsk_stats_v1',
   HISTORY: 'baohsk_quiz_history_v1',
+  ACTIVITY_LOG: 'baohsk_activity_log_v1',
+  CUSTOM_VIDEOS: 'baohsk_custom_videos_v1',
   THEME: 'baohsk_theme_v1',
   LAST_LOC: 'baohsk_last_loc_v1',
 };
@@ -127,13 +136,63 @@ export function getUserStats(): UserStats {
   return cur;
 }
 
+export function getActivityLog(): Record<string, number> {
+  return readJSON<Record<string, number>>(KEYS.ACTIVITY_LOG, {});
+}
+
+export function incrementActivityLog(countDelta = 1): Record<string, number> {
+  const log = getActivityLog();
+  const today = todayStr();
+  log[today] = (log[today] || 0) + countDelta;
+  writeJSON(KEYS.ACTIVITY_LOG, log);
+  return log;
+}
+
+export function getCustomVideos(): CustomYoutubeLesson[] {
+  return readJSON<CustomYoutubeLesson[]>(KEYS.CUSTOM_VIDEOS, []);
+}
+
+export function saveCustomVideo(lesson: CustomYoutubeLesson): CustomYoutubeLesson[] {
+  const cur = getCustomVideos().filter((v) => v.videoId !== lesson.videoId);
+  const next = [lesson, ...cur].slice(0, 30);
+  writeJSON(KEYS.CUSTOM_VIDEOS, next);
+  return next;
+}
+
+export function deleteCustomVideo(videoId: string): CustomYoutubeLesson[] {
+  const next = getCustomVideos().filter((v) => v.videoId !== videoId);
+  writeJSON(KEYS.CUSTOM_VIDEOS, next);
+  return next;
+}
+
+export function buyStreakFreeze(): { stats: UserStats; ok: boolean; msg: string } {
+  const stats = getUserStats();
+  const curFreezes = stats.streakFreezes || 0;
+  if (curFreezes >= 2) {
+    return { stats, ok: false, msg: 'Bạn đã có tối đa 2 Khiên bảo vệ Streak.' };
+  }
+  if (stats.totalXP < 100) {
+    return { stats, ok: false, msg: 'Cần 100 XP để đổi 1 Khiên bảo vệ Streak.' };
+  }
+  stats.totalXP -= 100;
+  stats.streakFreezes = curFreezes + 1;
+  writeJSON(KEYS.STATS, stats);
+  return { stats, ok: true, msg: 'Đã đổi 1 Khiên bảo vệ Streak thành công!' };
+}
+
 export function addActivity(xp = 10, countDelta = 1): UserStats {
   const stats = getUserStats();
   const today = todayStr();
   const yest = addDays(today, -1);
+  const twoDaysAgo = addDays(today, -2);
 
   if (stats.lastActiveDate !== today) {
     if (stats.lastActiveDate === yest) {
+      stats.streak += 1;
+    } else if (stats.lastActiveDate === twoDaysAgo && (stats.streakFreezes || 0) > 0) {
+      // Auto-consume 1 Streak Freeze to save the streak!
+      stats.streakFreezes = Math.max(0, (stats.streakFreezes || 0) - 1);
+      stats.lastFreezeUsedDate = yest;
       stats.streak += 1;
     } else {
       stats.streak = 1;
@@ -143,6 +202,7 @@ export function addActivity(xp = 10, countDelta = 1): UserStats {
   stats.todayCount += countDelta;
   stats.totalXP += xp;
   writeJSON(KEYS.STATS, stats);
+  incrementActivityLog(countDelta);
   return stats;
 }
 
@@ -170,6 +230,9 @@ export function hydrateAllLocal(state: {
   stats: UserStats;
   last_level: number;
   last_bai: number;
+  quiz_history?: QuizHistoryEntry[];
+  activity_log?: Record<string, number>;
+  custom_videos?: CustomYoutubeLesson[];
 }): void {
   writeJSON(KEYS.STARS, state.stars);
   writeJSON(KEYS.KNOWN, state.known);
@@ -177,6 +240,13 @@ export function hydrateAllLocal(state: {
   writeJSON(KEYS.LESSONS, state.lesson_progress);
   writeJSON(KEYS.STATS, state.stats);
   writeJSON(KEYS.LAST_LOC, { level: state.last_level, bai: state.last_bai });
+  if (Array.isArray(state.quiz_history)) writeJSON(KEYS.HISTORY, state.quiz_history);
+  if (state.activity_log && typeof state.activity_log === 'object') {
+    writeJSON(KEYS.ACTIVITY_LOG, state.activity_log);
+  }
+  if (Array.isArray(state.custom_videos)) {
+    writeJSON(KEYS.CUSTOM_VIDEOS, state.custom_videos);
+  }
 }
 
 export function setStudyPath(path: StudyPath): UserStats {
@@ -214,6 +284,8 @@ export function exportBackupPayload() {
     srs_map: srs,
     lesson_progress: getLessonProgressMap(),
     quiz_history: getQuizHistory(),
+    activity_log: getActivityLog(),
+    custom_videos: getCustomVideos(),
     last_location: getLastLocation(),
     teacher_summary: {
       studyPath: getUserStats().studyPath || 'unset',
@@ -234,6 +306,9 @@ export function importBackupPayload(raw: any): boolean {
     writeJSON(KEYS.LESSONS, raw.lesson_progress);
   if (raw.stats && typeof raw.stats === 'object') writeJSON(KEYS.STATS, raw.stats);
   if (Array.isArray(raw.quiz_history)) writeJSON(KEYS.HISTORY, raw.quiz_history);
+  if (raw.activity_log && typeof raw.activity_log === 'object')
+    writeJSON(KEYS.ACTIVITY_LOG, raw.activity_log);
+  if (Array.isArray(raw.custom_videos)) writeJSON(KEYS.CUSTOM_VIDEOS, raw.custom_videos);
   if (raw.last_location && typeof raw.last_location === 'object')
     writeJSON(KEYS.LAST_LOC, raw.last_location);
   return true;

@@ -1,5 +1,11 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { LessonProgress, SrsEntry, UserStats } from '../types';
+import {
+  CustomYoutubeLesson,
+  LessonProgress,
+  QuizHistoryEntry,
+  SrsEntry,
+  UserStats,
+} from '../types';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -23,6 +29,9 @@ export interface CloudUserState {
   stats: UserStats;
   last_level: number;
   last_bai: number;
+  quiz_history?: QuizHistoryEntry[];
+  activity_log?: Record<string, number>;
+  custom_videos?: CustomYoutubeLesson[];
   updated_at?: string;
 }
 
@@ -173,7 +182,34 @@ export function mergeStates(local: CloudUserState, cloud: CloudUserState): Cloud
         : ls?.todayCount || 0,
     dailyGoal: ls?.dailyGoal || cs?.dailyGoal || 20,
     totalXP: Math.max(ls?.totalXP || 0, cs?.totalXP || 0),
+    studyPath: ls?.studyPath || cs?.studyPath,
+    streakFreezes: Math.max(ls?.streakFreezes || 0, cs?.streakFreezes || 0),
+    lastFreezeUsedDate: ls?.lastFreezeUsedDate || cs?.lastFreezeUsedDate || null,
   };
+
+  // Merge quiz history by id (keep newest 50)
+  const historyMap = new Map<string, QuizHistoryEntry>();
+  [...(cloud.quiz_history || []), ...(local.quiz_history || [])].forEach((h) => {
+    if (h && h.id) historyMap.set(h.id, h);
+  });
+  const quiz_history = Array.from(historyMap.values())
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, 50);
+
+  // Merge activity log (max count per date)
+  const activity_log: Record<string, number> = { ...(cloud.activity_log || {}) };
+  for (const [date, count] of Object.entries(local.activity_log || {})) {
+    activity_log[date] = Math.max(activity_log[date] || 0, count || 0);
+  }
+
+  // Merge custom YouTube lessons by videoId
+  const videoMap = new Map<string, CustomYoutubeLesson>();
+  [...(cloud.custom_videos || []), ...(local.custom_videos || [])].forEach((v) => {
+    if (v && v.videoId) videoMap.set(v.videoId, v);
+  });
+  const custom_videos = Array.from(videoMap.values())
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 30);
 
   return {
     stars,
@@ -183,5 +219,8 @@ export function mergeStates(local: CloudUserState, cloud: CloudUserState): Cloud
     stats,
     last_level: cloud.last_level || local.last_level || 1,
     last_bai: cloud.last_bai || local.last_bai || 1,
+    quiz_history,
+    activity_log,
+    custom_videos,
   };
 }

@@ -8,10 +8,11 @@ import {
   Play,
   Sparkles,
   Target,
-  Youtube,
+  Zap,
 } from 'lucide-react';
 import { HskMeta, LessonProgress, NavSection, StudyPath, UserStats } from '../types';
-import { KuroLogo } from './KuroLogo';
+import { KuroLogo, KuroMood } from './KuroLogo';
+import { ActivityHeatmap } from './ActivityHeatmap';
 
 interface Props {
   level: number;
@@ -21,10 +22,13 @@ interface Props {
   knownCount: number;
   dueSrsCount: number;
   lessonProgressMap: Record<string, LessonProgress>;
+  activityLog: Record<string, number>;
   onSelectLevel: (lv: number) => void;
   onSelectLessonAndGo: (bai: number, section: NavSection) => void;
   onNavigate: (section: NavSection) => void;
   onSelectStudyPath: (path: StudyPath) => void;
+  onOpenDailyMix: () => void;
+  onBuyFreeze: () => { ok: boolean; msg: string };
 }
 
 export const HomeDashboard: React.FC<Props> = ({
@@ -35,14 +39,37 @@ export const HomeDashboard: React.FC<Props> = ({
   knownCount,
   dueSrsCount,
   lessonProgressMap,
+  activityLog,
   onSelectLevel,
   onSelectLessonAndGo,
   onNavigate,
   onSelectStudyPath,
+  onOpenDailyMix,
+  onBuyFreeze,
 }) => {
   const lvInfo = meta?.levels[String(level)];
   const lessons = lvInfo?.lessons || [];
   const goalPct = Math.min(100, Math.round((stats.todayCount / stats.dailyGoal) * 100));
+
+  const curLessonCount = lvInfo?.lessonCounts[String(bai)] || 0;
+  const curLessonDone = lessonProgressMap[`${level}-${bai}`]?.dictationCompletedIds?.length || 0;
+  const kuroMood: KuroMood =
+    curLessonCount > 0 && curLessonDone >= curLessonCount
+      ? 'graduate'
+      : goalPct >= 100
+      ? 'happy'
+      : stats.todayCount === 0 && stats.streak > 0
+      ? 'sleepy'
+      : 'normal';
+
+  const kuroStatusText =
+    kuroMood === 'graduate'
+      ? `🎓 Kuro chúc mừng bạn đã hoàn thành 100% Bài ${bai}!`
+      : kuroMood === 'happy'
+      ? '😺 Kuro đang rất vui vì bạn đã đạt mục tiêu hôm nay!'
+      : kuroMood === 'sleepy'
+      ? '😴 Kuro hơi buồn ngủ — học 5 phút để giữ chuỗi Streak nhé!'
+      : '🎧 Kuro sẵn sàng đồng hành luyện Nghe Chép cùng bạn!';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 1180, margin: '0 auto' }}>
@@ -60,7 +87,7 @@ export const HomeDashboard: React.FC<Props> = ({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
-          <KuroLogo size={64} withHeadphones />
+          <KuroLogo size={64} withHeadphones mood={kuroMood} />
           <div>
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--amber)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               KuroHSK · Lộ trình 5 bước · 4,757 từ &amp; 9,514 audio bản ngữ
@@ -68,10 +95,13 @@ export const HomeDashboard: React.FC<Props> = ({
             <h1 style={{ fontSize: 24, fontWeight: 800, marginTop: 6 }}>
               Tiếp tục HSK {level} · Bài {bai}
             </h1>
-            <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginTop: 6, maxWidth: 580 }}>
-              Học từ mới bằng Flashcard Hán-Việt → Luyện Nghe &amp; Chép chính tả cùng mèo Kuro → Phản xạ trắc nghiệm → Củng cố bằng SRS ngắt quãng.
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4, maxWidth: 580 }}>
+              {kuroStatusText}
             </p>
             <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+              <button className="btn btn-jade" onClick={onOpenDailyMix}>
+                <Zap size={16} /> Phiên học hôm nay (5 phút)
+              </button>
               <button
                 className="btn btn-coral"
                 onClick={() => onSelectLessonAndGo(bai, 'listening')}
@@ -85,8 +115,8 @@ export const HomeDashboard: React.FC<Props> = ({
                 <BookOpen size={16} /> Học Flashcard Bài {bai}
               </button>
               {dueSrsCount > 0 && (
-                <button className="btn btn-jade" onClick={() => onNavigate('review')}>
-                  <Brain size={16} /> Ôn SRS hôm nay ({dueSrsCount} từ)
+                <button className="btn btn-ghost" onClick={() => onNavigate('review')}>
+                  <Brain size={16} /> Ôn SRS ({dueSrsCount} từ)
                 </button>
               )}
             </div>
@@ -113,6 +143,15 @@ export const HomeDashboard: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      {/* Activity Heatmap, Shareable Card & Streak Freeze */}
+      <ActivityHeatmap
+        activityLog={activityLog}
+        stats={stats}
+        knownCount={knownCount}
+        lessonProgressMap={lessonProgressMap}
+        onBuyFreeze={onBuyFreeze}
+      />
 
       {/* Self-Regulated Stratified Study Paths (Busy vs Deep Learner) */}
       <div className="card">

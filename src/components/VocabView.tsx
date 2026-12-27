@@ -7,6 +7,7 @@ import {
   EyeOff,
   Layers,
   List,
+  Network,
   Star,
   Volume2,
 } from 'lucide-react';
@@ -23,7 +24,10 @@ interface Props {
   onChangeLesson: (bai: number) => void;
   onToggleStar: (id: string) => void;
   onMarkKnown: (id: string, isKnown: boolean) => void;
+  onInspectHanzi?: (char: string) => void;
 }
+
+const CJK_RE = /[\u4e00-\u9fff]/;
 
 export const VocabView: React.FC<Props> = ({
   level,
@@ -35,12 +39,17 @@ export const VocabView: React.FC<Props> = ({
   onChangeLesson,
   onToggleStar,
   onMarkKnown,
+  onInspectHanzi,
 }) => {
   const [viewMode, setViewMode] = useState<'flashcard' | 'list'>('flashcard');
   const [idx, setIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
   // Desirable Difficulty (Bjork & Bjork 2011; Stickler & Shi 2015): hide standalone Pinyin on front by default
   const [hideFrontPinyin, setHideFrontPinyin] = useState(true);
+  // Touch swipe state for mobile Flashcard
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [swipeDx, setSwipeDx] = useState(0);
+  const [swipeFeedback, setSwipeFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     setIdx(0);
@@ -53,6 +62,33 @@ export const VocabView: React.FC<Props> = ({
     const bounded = Math.max(0, Math.min(words.length - 1, next));
     setIdx(bounded);
     setFlipped(false);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchStartX(e.touches[0].clientX);
+    setSwipeDx(0);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (touchStartX === null) return;
+    setSwipeDx(e.touches[0].clientX - touchStartX);
+  };
+
+  const handleTouchEnd = () => {
+    if (touchStartX === null || !current) return;
+    if (swipeDx > 70) {
+      onMarkKnown(current.id, true);
+      setSwipeFeedback('✓ Đã đánh dấu thuộc!');
+      setTimeout(() => setSwipeFeedback(null), 1100);
+      if (idx < words.length - 1) setTimeout(() => go(idx + 1), 160);
+    } else if (swipeDx < -70) {
+      if (!stars.has(current.id)) onToggleStar(current.id);
+      setSwipeFeedback('★ Đã lưu vào sổ từ khó!');
+      setTimeout(() => setSwipeFeedback(null), 1100);
+      if (idx < words.length - 1) setTimeout(() => go(idx + 1), 160);
+    }
+    setTouchStartX(null);
+    setSwipeDx(0);
   };
 
   return (
@@ -135,15 +171,65 @@ export const VocabView: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="flashcard" onClick={() => setFlipped((f) => !f)}>
+          {swipeFeedback && (
+            <div
+              style={{
+                maxWidth: 560,
+                margin: '0 auto 10px',
+                textAlign: 'center',
+                fontSize: 13,
+                fontWeight: 700,
+                color: swipeFeedback.startsWith('✓') ? 'var(--jade)' : 'var(--amber)',
+              }}
+            >
+              {swipeFeedback}
+            </div>
+          )}
+
+          <div
+            className="flashcard"
+            onClick={() => {
+              if (Math.abs(swipeDx) < 10) setFlipped((f) => !f);
+            }}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            style={{
+              transform: swipeDx ? `translateX(${Math.max(-90, Math.min(90, swipeDx * 0.5))}px) rotate(${swipeDx * 0.02}deg)` : undefined,
+              borderColor:
+                swipeDx > 55 ? 'var(--jade)' : swipeDx < -55 ? 'var(--amber)' : undefined,
+              transition: touchStartX === null ? 'transform 0.2s ease, border-color 0.2s' : 'none',
+            }}
+          >
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10 }}>
               {flipped
-                ? 'MẶT SAU · Đọc cả câu ví dụ để nhớ ngữ cảnh'
-                : 'MẶT TRƯỚC · Nhớ mặt chữ trước khi lật xem câu ví dụ'}
+                ? 'MẶT SAU · Đọc cả câu ví dụ · Vuốt phải = Thuộc, vuốt trái = Lưu sao'
+                : 'MẶT TRƯỚC · Chạm để lật · Vuốt phải = Thuộc · Vuốt trái = Lưu sao'}
             </div>
 
             <div className="hanzi" style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.15 }}>
-              {current.word}
+              {current.word.split('').map((ch, ci) =>
+                onInspectHanzi && CJK_RE.test(ch) ? (
+                  <button
+                    key={ci}
+                    title={`Bấm để xem mạng lưới Hán-Việt của chữ "${ch}"`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInspectHanzi(ch);
+                    }}
+                    style={{
+                      fontSize: 'inherit',
+                      fontWeight: 'inherit',
+                      color: 'inherit',
+                      padding: '0 1px',
+                    }}
+                  >
+                    {ch}
+                  </button>
+                ) : (
+                  <span key={ci}>{ch}</span>
+                )
+              )}
             </div>
 
             {(!hideFrontPinyin || flipped) && (
@@ -152,25 +238,41 @@ export const VocabView: React.FC<Props> = ({
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
               <button
-                className="btn btn-coral btn-sm"
+                className="btn btn-coral"
+                style={{ minHeight: 42, padding: '8px 16px' }}
                 onClick={(e) => {
                   e.stopPropagation();
                   playAudio(current.audio_word, current.word);
                 }}
               >
-                <Volume2 size={15} /> Nghe từ
+                <Volume2 size={16} /> Nghe từ
               </button>
               <button
-                className="btn btn-amber btn-sm"
+                className="btn btn-amber"
+                style={{ minHeight: 42, padding: '8px 16px' }}
                 onClick={(e) => {
                   e.stopPropagation();
                   playAudio(current.audio_example, current.example);
                 }}
               >
-                <Volume2 size={15} /> Nghe câu ví dụ
+                <Volume2 size={16} /> Nghe ví dụ
               </button>
+              {onInspectHanzi && (
+                <button
+                  className="btn btn-ghost btn-sm"
+                  style={{ minHeight: 42 }}
+                  title="Xem tất cả các từ HSK 1–6 cùng gốc chữ Hán"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const firstCjk = current.word.split('').find((c) => CJK_RE.test(c));
+                    if (firstCjk) onInspectHanzi(firstCjk);
+                  }}
+                >
+                  <Network size={15} /> Gốc Hán-Việt
+                </button>
+              )}
             </div>
 
             {flipped && (
@@ -308,6 +410,18 @@ export const VocabView: React.FC<Props> = ({
                     >
                       <Volume2 size={14} />
                     </button>
+                    {onInspectHanzi && (
+                      <button
+                        className="icon-btn"
+                        title="Mạng lưới gốc Hán-Việt"
+                        onClick={() => {
+                          const firstCjk = w.word.split('').find((c) => CJK_RE.test(c));
+                          if (firstCjk) onInspectHanzi(firstCjk);
+                        }}
+                      >
+                        <Network size={14} />
+                      </button>
+                    )}
                     <button
                       className="icon-btn"
                       title="Lưu sao"

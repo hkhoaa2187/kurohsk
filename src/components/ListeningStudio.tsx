@@ -27,6 +27,7 @@ import { playAudio, stopAudio } from '../lib/audio';
 import { checkDictationMatch, extractHanzi, getHanziPinyinList, getSentencePinyin, tokenizeSentence } from '../lib/text';
 import { formatTime, loadYouTubeAPI, parseSrt, VideoSegment } from '../lib/youtube';
 import { KuroLogo } from './KuroLogo';
+import { ShadowingRecorder } from './ShadowingRecorder';
 
 interface Props {
   level: number;
@@ -41,6 +42,7 @@ interface Props {
   onChangeLesson: (bai: number) => void;
   onToggleStar: (id: string) => void;
   onCompleteItem: (wordId: string, hadMistake: boolean) => void;
+  onInspectHanzi?: (char: string) => void;
 }
 
 const SRT_STORAGE_PREFIX = 'baohsk_srt_';
@@ -76,6 +78,7 @@ export const ListeningStudio: React.FC<Props> = ({
   onChangeLesson,
   onToggleStar,
   onCompleteItem,
+  onInspectHanzi,
 }) => {
   const [difficulty, setDifficulty] = useState<DictationDifficulty>('hard');
   const [sourceMode, setSourceMode] = useState<'example' | 'word'>('example');
@@ -1028,6 +1031,9 @@ export const ListeningStudio: React.FC<Props> = ({
               className={`dictation-textarea hanzi ${
                 matchResult.isExact ? 'correct' : ''
               }`}
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
               placeholder={
                 difficulty === 'hard'
                   ? 'Gõ chữ Hán bạn nghe được trong câu này...'
@@ -1042,6 +1048,44 @@ export const ListeningStudio: React.FC<Props> = ({
                 }
               }}
             />
+            {/* Mobile thumb-friendly quick action bar */}
+            <div className="mobile-dictation-bar">
+              <button
+                type="button"
+                className="btn btn-amber btn-sm"
+                onClick={() => handleReplay()}
+              >
+                <RotateCcw size={13} /> Nghe lại
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setSpeed((s) => (s === 1 ? 0.75 : 1))}
+              >
+                {speed}x
+              </button>
+              {chunks.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    const nextIdx = chunks.findIndex(
+                      (c, ci) => c.isWord && !revealedChunks.has(ci)
+                    );
+                    if (nextIdx >= 0) revealChunk(nextIdx);
+                  }}
+                >
+                  <Eye size={13} /> Gợi ý 1 từ
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setHideTranscript((v) => !v)}
+              >
+                {hideTranscript ? 'Hiện Transcript' : 'Ẩn Transcript'}
+              </button>
+            </div>
           </div>
 
           {chunks.length > 0 ? (
@@ -1144,9 +1188,11 @@ export const ListeningStudio: React.FC<Props> = ({
               <strong>Nạp .SRT</strong> chữ Hán để chấm tự động từng chữ.
             </div>
           )}
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
             Revealed words will be counted as mistakes and will affect your score.
           </div>
+
+          <ShadowingRecorder targetText={targetText} />
 
           {(showAll || matchResult.isExact) && (targetText || targetMeaning) && (
             <div
@@ -1191,7 +1237,20 @@ export const ListeningStudio: React.FC<Props> = ({
                   <span>
                     Từ trọng tâm:{' '}
                     <strong className="hanzi" style={{ color: 'var(--text)', fontSize: 14 }}>
-                      {currentWord.word}
+                      {currentWord.word.split('').map((ch, ci) =>
+                        onInspectHanzi && /[\u4e00-\u9fff]/.test(ch) ? (
+                          <button
+                            key={ci}
+                            title={`Xem mạng lưới Hán-Việt chữ ${ch}`}
+                            onClick={() => onInspectHanzi(ch)}
+                            style={{ fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', textDecoration: 'underline dotted' }}
+                          >
+                            {ch}
+                          </button>
+                        ) : (
+                          <span key={ci}>{ch}</span>
+                        )
+                      )}
                     </strong>{' '}
                     ({currentWord.word_pinyin}) · Hán-Việt: <em>{currentWord.am_han_viet}</em> — {currentWord.meaning}
                   </span>
