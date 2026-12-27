@@ -4427,3 +4427,354 @@ html.light .chat-blank-slot.filled {
   }
 }
 
+
+
+/* ===== CUSTOM LESSON PICKER & PRO FLASHCARD UI ===== */
+.lesson-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lesson-picker-level {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--coral);
+  background: var(--coral-soft);
+  border: 1px solid rgba(226, 109, 109, 0.35);
+  padding: 5px 10px;
+  border-radius: 99px;
+}
+
+.lesson-picker-stepper {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 2px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+}
+
+.lesson-picker-step {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  transition: background 0.15s, color 0.15s;
+}
+
+.lesson-picker-step:hover:not(:disabled) {
+  background: var(--bg-card-hover);
+  color: var(--text);
+}
+
+.lesson-picker-step:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.lesson-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--bg-card);
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.lesson-picker-btn:hover,
+.lesson-picker-btn.open {
+  border-color: var(--coral);
+  background: var(--coral-soft);
+  color: var(--text);
+}
+
+.lesson-picker-icon {
+  color: var(--coral);
+}
+
+.lesson-picker-caret {
+  color: var(--text-muted);
+  transition: transform 0.18s ease;
+}
+
+.lesson-picker-caret.rotated {
+  transform: rotate(180deg);
+  color: var(--coral);
+}
+
+.lesson-picker-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.lesson-picker-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 80;
+  width: min(360px, 90vw);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow), 0 0 0 1px var(--border-subtle);
+  padding: 12px;
+  animation: lpPopIn 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@keyframes lpPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.lesson-picker-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 2px 4px 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.lesson-picker-popover-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.lesson-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.lesson-picker-tile {
+  padding: 9px 6px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all 0.14s ease;
+  text-align: center;
+}
+
+.lesson-picker-tile:hover {
+  border-color: var(--coral);
+  color: var(--text);
+  background: var(--bg-card-hover);
+  transform: translateY(-1px);
+}
+
+.lesson-picker-tile.active {
+  background: linear-gradient(135deg, var(--coral), #d95b5b);
+  border-color: var(--coral);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(226, 109, 109, 0.32);
+}
+
+/* Pro Flashcard Stage */
+.flashcard-stage {
+  max-width: 640px;
+  margin: 10px auto 0;
+}
+
+.flashcard-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.flashcard-progress-wrap {
+  flex: 1;
+  min-width: 190px;
+}
+
+.flashcard-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.flashcard-known-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--jade);
+  background: var(--jade-soft);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.flashcard-progress-track {
+  height: 6px;
+  background: var(--bg-input);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.flashcard-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--coral));
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+
+.flashcard-tool-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.flashcard-tool-btns .active-pill {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.flashcard-pro {
+  max-width: 640px;
+  min-height: 360px;
+  padding: 24px 28px 28px;
+  position: relative;
+  background: radial-gradient(circle at 50% 0%, rgba(226, 109, 109, 0.08), transparent 55%),
+    var(--bg-surface);
+  box-shadow: var(--shadow);
+}
+
+.flashcard-pro.is-known {
+  border-color: rgba(82, 196, 138, 0.45);
+}
+
+.flashcard-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.flashcard-side-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: 99px;
+}
+
+.flashcard-status-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+
+.flashcard-status-chip.jade {
+  color: var(--jade);
+  background: var(--jade-soft);
+}
+
+.flashcard-status-chip.amber {
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.flashcard-back-body {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  animation: lpPopIn 0.16s ease;
+}
+
+.flashcard-example-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.flashcard-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.flashcard-kbd-bar {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.flashcard-kbd-bar kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  margin-right: 3px;
+}
+
+@media (max-width: 640px) {
+  .flashcard-kbd-bar {
+    display: none;
+  }
+  .lesson-picker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

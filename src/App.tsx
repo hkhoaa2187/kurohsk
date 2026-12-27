@@ -19,6 +19,7 @@ import {
   Star,
   Sun,
   Volume2,
+  VolumeX,
   X,
   Youtube,
   GraduationCap,
@@ -69,6 +70,7 @@ import {
   upsertCloudState,
 } from './lib/supabase';
 import { playAudio, stopAudio } from './lib/audio';
+import { getSfxEnabled, initGlobalUiSfx, playLevelPop, saveSfxEnabled } from './lib/sfx';
 import { stripToneMarks } from './lib/text';
 import { buildRoute, parseRoute } from './lib/router';
 import { KuroLogo } from './components/KuroLogo';
@@ -122,12 +124,16 @@ export function App() {
   const [level, setLevel] = useState<number>(initRoute.level);
   const [bai, setBai] = useState<number>(initRoute.bai);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => getSavedTheme());
+  const [sfxOn, setSfxOn] = useState<boolean>(() => getSfxEnabled());
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 1440 && initRoute.section === 'listening') {
       return false;
     }
     return true;
   });
+
+  // Global tactile UI sound effects for every icon & button across the site
+  useEffect(() => initGlobalUiSfx(), []);
 
   // Auto-collapse left sidebar on < 1440px when entering ListeningStudio to maximize 2-column Watch Page
   useEffect(() => {
@@ -783,6 +789,27 @@ export function App() {
 
             <button
               className="icon-btn"
+              data-sfx="none"
+              title={sfxOn ? 'Tắt âm thanh hiệu ứng UI' : 'Bật âm thanh hiệu ứng UI'}
+              aria-label={sfxOn ? 'Tắt âm thanh hiệu ứng UI' : 'Bật âm thanh hiệu ứng UI'}
+              style={
+                sfxOn
+                  ? { color: 'var(--amber)', borderColor: 'rgba(245, 166, 35, 0.35)' }
+                  : { opacity: 0.65 }
+              }
+              onClick={() => {
+                const next = !sfxOn;
+                setSfxOn(next);
+                saveSfxEnabled(next);
+                if (next) playLevelPop(4);
+              }}
+            >
+              {sfxOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
+
+            <button
+              className="icon-btn"
+              data-sfx="theme"
               title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
             >
