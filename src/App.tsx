@@ -315,6 +315,40 @@ export function App() {
     };
   }, [level]);
 
+  // Global mobile virtual keyboard detector (hides Bottom Nav while typing in ANY input/textarea)
+  useEffect(() => {
+    const updateKb = () => {
+      const el = document.activeElement as HTMLElement | null;
+      const isField = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
+      const vv = window.visualViewport;
+      const shrunk = vv ? vv.height < window.innerHeight * 0.78 : false;
+      document.body.classList.toggle('kb-open', Boolean(isField || shrunk));
+    };
+    const onFocusOut = () => setTimeout(updateKb, 60);
+    window.addEventListener('focusin', updateKb);
+    window.addEventListener('focusout', onFocusOut);
+    window.visualViewport?.addEventListener('resize', updateKb);
+    return () => {
+      window.removeEventListener('focusin', updateKb);
+      window.removeEventListener('focusout', onFocusOut);
+      window.visualViewport?.removeEventListener('resize', updateKb);
+      document.body.classList.remove('kb-open');
+    };
+  }, []);
+
+  // Silent background prefetch of lazy tab chunks after 1.5s for instant mobile tab switching
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      import('./components/ListeningStudio').catch(() => {});
+      import('./components/VocabView').catch(() => {});
+      import('./components/PracticeQuiz').catch(() => {});
+      import('./components/ReviewSrs').catch(() => {});
+      import('./components/PlaylistsView').catch(() => {});
+      import('./components/FreeDictationView').catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
   // Background prefetch all 6 levels so global dictionary & SRS have all 4,757 words
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -585,7 +619,7 @@ export function App() {
             <Search size={15} className="search-icon" />
             <input
               className="search-input"
-              placeholder="Tra từ HSK 1–6 (Hán, Pinyin, nghĩa)..."
+              placeholder="Tra từ HSK 1–6..."
               value={searchQuery}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
@@ -867,15 +901,14 @@ export function App() {
           </Suspense>
         </main>
 
-        {/* MOBILE BOTTOM NAVIGATION BAR (< 768px) */}
+        {/* MOBILE BOTTOM NAVIGATION BAR (< 768px — 5 standard mobile tabs) */}
         <nav className="mobile-bottom-nav" aria-label="Điều hướng di động">
           {[
             { id: 'home' as NavSection, label: 'Trang chủ', icon: <Home size={19} /> },
             { id: 'listening' as NavSection, label: 'Nghe chép', icon: <Headphones size={19} /> },
             { id: 'vocabulary' as NavSection, label: 'Từ vựng', icon: <BookOpen size={19} /> },
             { id: 'practice' as NavSection, label: 'Quiz', icon: <GraduationCap size={19} /> },
-            { id: 'review' as NavSection, label: 'SRS', icon: <Brain size={19} /> },
-            { id: 'free-dictation' as NavSection, label: 'YouTube', icon: <Radio size={19} /> },
+            { id: 'review' as NavSection, label: 'Ôn SRS', icon: <Brain size={19} /> },
           ].map((item) => (
             <button
               key={item.id}

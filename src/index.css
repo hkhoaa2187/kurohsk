@@ -1008,7 +1008,7 @@ html.light .content-area {
 
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     position: fixed;
     left: 0;
     right: 0;
@@ -1908,6 +1908,63 @@ html.light .xp-float-badge {
   padding: 16px 16px 12px;
 }
 
+.heatmap-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.flashcard-hanzi-word {
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.video-shimmer-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    var(--bg-card) 25%,
+    var(--bg-card-hover) 50%,
+    var(--bg-card) 75%
+  );
+  background-size: 200% 100%;
+  animation: videoShimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes videoShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.mobile-mini-chip {
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.mobile-mini-chip.diff-hard {
+  color: var(--coral);
+  border-color: var(--coral);
+}
+
+.mobile-mini-chip.diff-normal {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+
+.mobile-mini-chip.diff-easy {
+  color: var(--jade);
+  border-color: var(--jade);
+}
+
 /* Mobile HSK Dropdown, Auth Button, Home Mobile Grids & Playlists Responsive */
 .mobile-hsk-select,
 .mobile-auth-btn,
@@ -2059,10 +2116,47 @@ html.light .xp-float-badge {
     scroll-snap-align: start;
   }
 
-  /* Compact Flashcard on Mobile */
+  /* Compact Flashcard on Mobile (never clips behind Bottom Nav) */
   .flashcard {
-    padding: 20px 16px;
-    min-height: 250px;
+    padding: 18px 16px;
+    min-height: 230px;
+    max-height: calc(100dvh - 285px);
+    overflow-y: auto;
+    justify-content: flex-start;
+  }
+
+  .flashcard-hanzi-word {
+    font-size: 48px;
+  }
+
+  /* 2-col even buttons in Heatmap on mobile */
+  .heatmap-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .heatmap-actions .btn {
+    width: 100%;
+    white-space: nowrap;
+  }
+
+  .desktop-only-stats {
+    display: none;
+  }
+
+  .cinema-action-buttons {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    gap: 8px;
+  }
+
+  .cinema-action-buttons .btn {
+    padding: 8px 10px;
+    font-size: 13px;
+    white-space: nowrap;
   }
 
   .watch-toolbar {

@@ -174,7 +174,7 @@ export const ActivityHeatmap: React.FC<Props> = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="heatmap-actions">
           <button
             className="btn btn-ghost btn-sm"
             onClick={handleBuyFreeze}
@@ -183,7 +183,7 @@ export const ActivityHeatmap: React.FC<Props> = ({
             <Shield size={14} color="var(--blue)" /> Đổi Khiên (100 XP)
           </button>
           <button className="btn btn-jade btn-sm" onClick={handleDownloadShareCard}>
-            <Download size={14} /> Tải ảnh khoe thành tích
+            <Download size={14} /> Tải ảnh khoe
           </button>
         </div>
       </div>

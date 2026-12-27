@@ -1051,11 +1051,11 @@ export const ListeningStudio: React.FC<Props> = ({
       <div className="watch-main-col">
         {/* 1A. MOBILE COMPACT 1-LINE HEADER (<= 768px only) */}
         <div className="mobile-studio-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
             {level > 0 && (
               <select
                 className="lesson-select"
-                style={{ padding: '4px 8px', fontSize: 12 }}
+                style={{ padding: '4px 7px', fontSize: 12 }}
                 value={bai}
                 onChange={(e) => onChangeLesson(Number(e.target.value))}
                 aria-label="Chọn bài học"
@@ -1068,40 +1068,58 @@ export const ListeningStudio: React.FC<Props> = ({
               </select>
             )}
             <span className="mobile-progress-tag">
-              #{idx + 1}/{totalItems} · {progressPct}%
+              #{idx + 1}/{totalItems}
             </span>
+            <button
+              type="button"
+              className="mobile-mini-chip"
+              onClick={cycleSpeed}
+              title="Đổi tốc độ"
+            >
+              {speed}x
+            </button>
+            <button
+              type="button"
+              className={`mobile-mini-chip diff-${difficulty}`}
+              onClick={() =>
+                setDifficulty((d) => (d === 'hard' ? 'easy' : d === 'easy' ? 'normal' : 'hard'))
+              }
+              title="Đổi độ khó"
+            >
+              {difficulty === 'easy' ? 'Easy' : difficulty === 'normal' ? 'Norm' : 'Hard'}
+            </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             {isVideoMode && (
               <button
                 type="button"
                 className="icon-btn"
-                style={{ width: 32, height: 32 }}
+                style={{ width: 30, height: 30 }}
                 onClick={() => setMobileVideoCollapsed((v) => !v)}
                 title={mobileVideoCollapsed ? 'Hiện khung Video' : 'Thu gọn Video để gõ thoáng'}
                 aria-label="Thu gọn hoặc hiện Video"
               >
-                {mobileVideoCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                {mobileVideoCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
               </button>
             )}
             <button
               type="button"
               className="icon-btn"
-              style={{ width: 32, height: 32 }}
+              style={{ width: 30, height: 30 }}
               onClick={() => setMobileSettingsOpen(true)}
               title="Cài đặt phòng nghe"
               aria-label="Cài đặt phòng nghe"
             >
-              <SlidersHorizontal size={15} />
+              <SlidersHorizontal size={14} />
             </button>
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              style={{ padding: '5px 9px' }}
+              style={{ padding: '4px 8px', fontSize: 12 }}
               onClick={() => setMobileDrawerOpen(true)}
             >
-              <List size={14} /> Bài
+              <List size={13} /> Bài
             </button>
           </div>
         </div>
@@ -1291,6 +1309,7 @@ export const ListeningStudio: React.FC<Props> = ({
         <section className="cinema-media-shell">
           {isVideoMode && lessonVideo ? (
             <div className={`cinema-video-frame ${mobileVideoCollapsed ? 'mobile-collapsed' : ''}`}>
+              {!ytReady && <div className="video-shimmer-skeleton" aria-label="Đang tải video..." />}
               <div ref={ytHostRef} className="cinema-video-host" />
               <div
                 onClick={handleStartOrPause}
@@ -1551,7 +1570,14 @@ export const ListeningStudio: React.FC<Props> = ({
                   : 'Gõ chữ Hán hoặc Pinyin bạn nghe được...'
               }
               value={input}
-              onFocus={() => document.body.classList.add('kb-open')}
+              onFocus={() => {
+                document.body.classList.add('kb-open');
+                if (window.innerWidth <= 768) {
+                  setTimeout(() => {
+                    textareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                  }, 180);
+                }
+              }}
               onBlur={() => document.body.classList.remove('kb-open')}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -1630,13 +1656,16 @@ export const ListeningStudio: React.FC<Props> = ({
 
           {/* Balanced Footer Action Row */}
           <div className="cinema-action-row">
-            <div className="cinema-action-stats">
+            <div className="cinema-action-stats desktop-only-stats">
               <span>
                 Số lần mở gợi ý:{' '}
                 <strong style={{ color: mistakesCount ? 'var(--amber)' : 'var(--text)' }}>
                   {mistakesCount}
                 </strong>
               </span>
+            </div>
+
+            <div className="cinema-action-buttons">
               {chunks.length > 0 && (
                 <button
                   type="button"
@@ -1648,14 +1677,13 @@ export const ListeningStudio: React.FC<Props> = ({
                     if (nextIdx >= 0) revealChunk(nextIdx);
                   }}
                 >
-                  <Eye size={13} /> Gợi ý 1 từ
+                  <Eye size={13} /> Gợi ý
                 </button>
               )}
-            </div>
-
-            <div className="cinema-action-buttons">
-              <button type="button" className="btn btn-ghost" onClick={handleShowAll}>
-                <Eye size={15} /> Hiện đáp án
+              <button type="button" className="btn btn-ghost cinema-showall-btn" onClick={handleShowAll}>
+                <Eye size={15} />
+                <span className="dock-label-full">Hiện đáp án</span>
+                <span className="dock-label-short">Hiện hết</span>
               </button>
               <button
                 type="button"
@@ -1663,7 +1691,10 @@ export const ListeningStudio: React.FC<Props> = ({
                 onClick={() => goTo(idx + 1)}
                 disabled={idx >= totalItems - 1}
               >
-                {matchResult.isExact ? 'Câu tiếp theo' : 'Bỏ qua / Tiếp'}
+                <span className="dock-label-full">
+                  {matchResult.isExact ? 'Câu tiếp theo' : 'Bỏ qua / Tiếp'}
+                </span>
+                <span className="dock-label-short">Tiếp</span>
                 <ChevronRight size={16} />
               </button>
             </div>

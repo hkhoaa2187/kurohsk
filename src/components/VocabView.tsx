@@ -207,7 +207,7 @@ export const VocabView: React.FC<Props> = ({
                 : 'MẶT TRƯỚC · Chạm để lật · Vuốt phải/trái'}
             </div>
 
-            <div className="hanzi" style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.15 }}>
+            <div className="hanzi flashcard-hanzi-word">
               {current.word.split('').map((ch, ci) =>
                 onInspectHanzi && CJK_RE.test(ch) ? (
                   <button
