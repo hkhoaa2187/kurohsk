@@ -167,7 +167,7 @@ export const HomeDashboard: React.FC<Props> = ({
           {stats.studyPath && (
             <span
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 700,
                 padding: '4px 10px',
                 borderRadius: 99,
@@ -250,7 +250,7 @@ export const HomeDashboard: React.FC<Props> = ({
               title: 'Xem bài khóa YouTube',
               desc: 'Nghe ngữ cảnh hội thoại thật của giáo trình HSK 3–5 để luyện nối âm.',
               action: () => onNavigate('playlists'),
-              color: '#ff4e45',
+              color: 'var(--coral)',
             },
             {
               step: 'Bước 5',

@@ -1175,10 +1175,8 @@ export const ListeningStudio: React.FC<Props> = ({
               style={{
                 fontSize: 12,
                 color: 'var(--text-secondary)',
-                background: 'var(--bg-card)',
-                border: '1px dashed var(--border)',
-                borderRadius: 10,
-                padding: '10px 12px',
+                borderLeft: '3px solid var(--amber)',
+                padding: '6px 12px',
                 marginBottom: 10,
               }}
             >

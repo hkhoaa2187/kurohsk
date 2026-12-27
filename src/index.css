@@ -35,22 +35,44 @@
 }
 
 html.light {
-  --bg-root: #f7f3f0;
+  --bg-root: #f4f6f8;
   --bg-sidebar: #ffffff;
   --bg-topbar: #ffffff;
   --bg-surface: #ffffff;
-  --bg-card: #faf6f3;
-  --bg-card-hover: #f2ebe6;
-  --bg-input: #f2ece8;
-  --border: #e5dcd6;
-  --border-subtle: rgba(0, 0, 0, 0.06);
+  --bg-card: #f8fafc;
+  --bg-card-hover: #eef2f6;
+  --bg-input: #eef2f6;
+  --border: #dce2e8;
+  --border-subtle: rgba(15, 23, 42, 0.07);
 
-  --text: #251f1d;
-  --text-secondary: #524742;
-  --text-muted: #635752;
-  --coral: #c54848;
-  --coral-solid: #c54848;
-  --shadow: 0 8px 24px rgba(37, 31, 29, 0.08);
+  --text: #1e242b;
+  --text-secondary: #475569;
+  --text-muted: #5b6776;
+
+  --coral: #b52d2d;
+  --coral-solid: #b52d2d;
+  --coral-hover: #9e2424;
+  --coral-soft: rgba(181, 45, 45, 0.10);
+
+  --amber: #a35700;
+  --amber-hover: #8a4900;
+  --amber-soft: rgba(163, 87, 0, 0.10);
+
+  --jade: #0e7445;
+  --jade-soft: rgba(14, 116, 69, 0.10);
+
+  --blue: #1d5fc4;
+  --blue-soft: rgba(29, 95, 196, 0.10);
+
+  --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+html.light .btn-amber,
+html.light .btn-jade,
+html.light .nav-badge.amber,
+html.light .diff-tab.active.easy,
+html.light .diff-tab.active.normal {
+  color: #ffffff;
 }
 
 * {
@@ -762,7 +784,7 @@ textarea::placeholder {
   border: none;
   border-bottom: 1px solid var(--border-subtle);
   border-left: 3px solid transparent;
-  border-radius: 6px;
+  border-radius: 0;
   padding: 10px 10px;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
@@ -797,18 +819,15 @@ textarea::placeholder {
 
 /* Mascot & Media Visualizer */
 .media-stage {
-  background: radial-gradient(circle at 50% 35%, rgba(245, 166, 35, 0.16), transparent 65%),
-    var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px;
+  background: radial-gradient(circle at 50% 35%, rgba(245, 166, 35, 0.12), transparent 68%);
+  padding: 16px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   position: relative;
-  min-height: 210px;
+  min-height: 196px;
 }
 
 .wave-bars {
