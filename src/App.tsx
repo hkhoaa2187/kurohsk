@@ -1,15 +1,15 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   BookOpen,
   Brain,
+  ChevronRight,
   Cloud,
-  CloudOff,
   Flame,
   Gamepad2,
   Headphones,
   Home,
   LogIn,
-  LogOut,
   Menu,
   Moon,
   Network,
@@ -458,86 +458,129 @@ export function App() {
     return { ok: res.ok, msg: res.msg };
   };
 
-  const navItems: {
+  type NavItemDef = {
     id: NavSection;
     label: string;
     icon: React.ReactNode;
     badge?: string;
     badgeTone?: 'coral' | 'amber';
-  }[] = [
-    { id: 'home', label: 'Trang chủ', icon: <Home size={18} /> },
+  };
+
+  const navGroups: { title: string; items: NavItemDef[] }[] = [
     {
-      id: 'listening',
-      label: 'Nghe & Chép',
-      icon: <Headphones size={18} />,
-      badge: 'HOT',
-      badgeTone: 'coral',
+      title: 'HỌC CHÍNH',
+      items: [
+        { id: 'home', label: 'Trang chủ', icon: <Home size={18} /> },
+        {
+          id: 'listening',
+          label: 'Nghe & Chép',
+          icon: <Headphones size={18} />,
+          badge: 'HOT',
+          badgeTone: 'coral',
+        },
+        { id: 'vocabulary', label: 'Từ vựng', icon: <BookOpen size={18} /> },
+        {
+          id: 'review',
+          label: 'Ôn tập SRS',
+          icon: <Brain size={18} />,
+          badge: dueSrsCount > 0 ? String(dueSrsCount) : undefined,
+          badgeTone: 'amber',
+        },
+      ],
     },
-    { id: 'vocabulary', label: 'Từ vựng', icon: <BookOpen size={18} /> },
-    { id: 'practice', label: 'Luyện tập', icon: <GraduationCap size={18} /> },
     {
-      id: 'review',
-      label: 'Ôn tập SRS',
-      icon: <Brain size={18} />,
-      badge: dueSrsCount > 0 ? String(dueSrsCount) : undefined,
-      badgeTone: 'amber',
+      title: 'LUYỆN TẬP & MỞ RỘNG',
+      items: [
+        { id: 'practice', label: 'Luyện tập', icon: <GraduationCap size={18} /> },
+        { id: 'playlists', label: 'Bài khóa Video', icon: <Youtube size={18} /> },
+        { id: 'free-dictation', label: 'Nghe Chép Tự Do', icon: <Radio size={18} /> },
+        {
+          id: 'games',
+          label: 'Đấu trường',
+          icon: <Gamepad2 size={18} />,
+          badge: 'NEW',
+          badgeTone: 'amber',
+        },
+      ],
     },
-    { id: 'playlists', label: 'Bài khóa Video', icon: <Youtube size={18} /> },
-    { id: 'free-dictation', label: 'Nghe Chép Tự Do', icon: <Radio size={18} /> },
-    { id: 'games', label: 'Đấu trường Game', icon: <Gamepad2 size={18} />, badge: 'HSK', badgeTone: 'amber' },
   ];
 
   const goalPct = Math.min(100, Math.round((stats.todayCount / stats.dailyGoal) * 100));
 
   return (
     <div className="app-shell">
-      {/* LEFT SIDEBAR (Baolingo Style) */}
+      {/* LEFT SIDEBAR */}
       <aside className={`sidebar ${sidebarOpen ? '' : 'closed'}`}>
         <div className="brand">
-          <KuroLogo size={38} />
+          <KuroLogo size={36} />
           <div className="brand-text">
             <div className="brand-title">KuroHSK</div>
             <div className="brand-sub">HSK 1–6 Studio</div>
           </div>
         </div>
 
-        <nav className="nav-list">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-item ${section === item.id ? 'active' : ''}`}
-              onClick={() => {
-                stopAudio();
-                setSection(item.id);
-              }}
-            >
-              {item.icon}
-              <span className="nav-label">{item.label}</span>
-              {item.badge && (
-                <span
-                  className={`nav-badge ${item.badgeTone === 'amber' ? 'amber' : ''}`}
+        <nav className="nav-list" aria-label="Điều hướng chính">
+          {navGroups.map((group) => (
+            <div key={group.title} className="nav-group">
+              <div className="nav-group-title">{group.title}</div>
+              {group.items.map((item) => (
+                <button
+                  key={item.id}
+                  title={item.label}
+                  className={`nav-item ${section === item.id ? 'active' : ''}`}
+                  onClick={() => {
+                    stopAudio();
+                    setSection(item.id);
+                  }}
                 >
-                  {item.badge}
-                </span>
-              )}
-            </button>
+                  <span className="nav-item-icon">{item.icon}</span>
+                  <span className="nav-label">{item.label}</span>
+                  {item.badge && (
+                    <span
+                      className={`nav-badge ${item.badgeTone === 'amber' ? 'amber' : 'coral'}`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
 
         <div className="sidebar-footer">
+          {/* Mini "Tiếp tục học" card */}
+          <button
+            className="sidebar-continue-card"
+            onClick={() => {
+              stopAudio();
+              setSection('listening');
+            }}
+            title={`Tiếp tục HSK ${level} · Bài ${bai}`}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div className="sidebar-continue-sub">ĐANG HỌC DỞ</div>
+              <div className="sidebar-continue-title">
+                HSK {level} · Bài {bai}
+              </div>
+            </div>
+            <ArrowRight size={15} className="sidebar-continue-arrow" />
+          </button>
+
+          {/* Streak & Daily Goal Card */}
           <div className="streak-card">
             <div className="streak-row">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 700, color: 'var(--amber)' }}>
                 <Flame size={14} /> {stats.streak} ngày
               </span>
-              <span>
-                {stats.todayCount}/{stats.dailyGoal}
+              <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>
+                Mục tiêu: <strong style={{ color: 'var(--text)' }}>{stats.todayCount}/{stats.dailyGoal} từ</strong>
               </span>
             </div>
             <div className="streak-bar">
               <div className="streak-fill" style={{ width: `${goalPct}%` }} />
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 7, display: 'flex', justifyContent: 'space-between' }}>
               <span>Tổng XP</span>
               <strong style={{ color: 'var(--text)' }}>{stats.totalXP} XP</strong>
             </div>
@@ -545,53 +588,37 @@ export function App() {
 
           {supabase && (
             session ? (
-              <div
-                className="streak-card"
-                style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+              <button
+                className="sidebar-account-card"
+                onClick={() => setShowAuthModal(true)}
+                title={`Quản lý tài khoản @${session.username}`}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                  <span
+                <div className="sidebar-avatar">
+                  {session.username.charAt(0).toUpperCase()}
+                </div>
+                <div style={{ minWidth: 0, flex: 1, textAlign: 'left' }}>
+                  <div className="sidebar-account-name">@{session.username}</div>
+                  <div
+                    className="sidebar-sync-status"
                     style={{
-                      fontSize: 12,
-                      fontWeight: 700,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
+                      color:
+                        syncStatus === 'error'
+                          ? 'var(--coral)'
+                          : syncStatus === 'syncing'
+                          ? 'var(--amber)'
+                          : 'var(--jade)',
                     }}
-                    title={session.username}
                   >
-                    @{session.username}
-                  </span>
-                  <button
-                    className="eye-btn"
-                    title="Đăng xuất"
-                    onClick={handleSignOut}
-                  >
-                    <LogOut size={13} />
-                  </button>
+                    <span className="sync-dot" />
+                    {syncStatus === 'syncing'
+                      ? 'Đang đồng bộ...'
+                      : syncStatus === 'error'
+                      ? 'Lỗi đồng bộ'
+                      : 'Đã đồng bộ Cloud'}
+                  </div>
                 </div>
-                <div
-                  style={{
-                    fontSize: 11,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    color:
-                      syncStatus === 'error'
-                        ? 'var(--coral)'
-                        : syncStatus === 'syncing'
-                        ? 'var(--amber)'
-                        : 'var(--jade)',
-                  }}
-                >
-                  {syncStatus === 'error' ? <CloudOff size={12} /> : <Cloud size={12} />}
-                  {syncStatus === 'syncing'
-                    ? 'Đang đồng bộ...'
-                    : syncStatus === 'error'
-                    ? 'Lỗi đồng bộ'
-                    : 'Đã đồng bộ Cloud'}
-                </div>
-              </div>
+                <ChevronRight size={15} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+              </button>
             ) : (
               <button
                 className="btn btn-coral"
@@ -599,7 +626,7 @@ export function App() {
                 onClick={() => setShowAuthModal(true)}
               >
                 <LogIn size={15} />
-                <span className="nav-label">LOGIN</span>
+                <span className="nav-label">Đăng nhập Cloud</span>
               </button>
             )
           )}
@@ -767,8 +794,8 @@ export function App() {
               session ? (
                 <button
                   className="icon-btn mobile-auth-btn"
-                  title={`@${session.username} · Bấm để đăng xuất`}
-                  onClick={handleSignOut}
+                  title={`Tài khoản @${session.username}`}
+                  onClick={() => setShowAuthModal(true)}
                   style={{ color: 'var(--jade)', borderColor: 'var(--jade)' }}
                 >
                   <Cloud size={16} />
@@ -947,6 +974,8 @@ export function App() {
       <Suspense fallback={null}>
         {showAuthModal && (
           <AuthModal
+            session={session}
+            onSignOut={handleSignOut}
             onClose={() => setShowAuthModal(false)}
             onSuccess={(s) => setSession(s)}
           />

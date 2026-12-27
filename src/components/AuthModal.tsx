@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { Cloud, LogIn, User, Lock, UserPlus, X, AlertCircle } from 'lucide-react';
+import { Cloud, LogIn, LogOut, User, Lock, UserPlus, X, AlertCircle } from 'lucide-react';
 import { BaoSession, loginAccount, registerAccount } from '../lib/supabase';
 import { KuroLogo } from './KuroLogo';
 
 interface Props {
+  session?: BaoSession | null;
+  onSignOut?: () => void;
   onClose: () => void;
   onSuccess: (session: BaoSession) => void;
 }
 
-export const AuthModal: React.FC<Props> = ({ onClose, onSuccess }) => {
+export const AuthModal: React.FC<Props> = ({ session, onSignOut, onClose, onSuccess }) => {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -82,13 +84,57 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSuccess }) => {
           <KuroLogo size={36} />
           <div>
             <h2 style={{ fontSize: 18, fontWeight: 800 }}>
-              {mode === 'login' ? 'Đăng nhập KuroHSK' : 'Tạo tài khoản KuroHSK'}
+              {session
+                ? 'Tài khoản KuroHSK'
+                : mode === 'login'
+                ? 'Đăng nhập KuroHSK'
+                : 'Tạo tài khoản KuroHSK'}
             </h2>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-              <Cloud size={12} color="var(--jade)" /> Không cần email · Đồng bộ mọi thiết bị
+              <Cloud size={12} color="var(--jade)" />{' '}
+              {session ? 'Đã kết nối đồng bộ đám mây' : 'Không cần email · Đồng bộ mọi thiết bị'}
             </div>
           </div>
         </div>
+
+        {session ? (
+          <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                padding: 14,
+                borderRadius: 12,
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <div className="sidebar-avatar" style={{ width: 42, height: 42, fontSize: 18 }}>
+                {session.username.charAt(0).toUpperCase()}
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontWeight: 800, fontSize: 15 }}>@{session.username}</div>
+                <div style={{ fontSize: 12, color: 'var(--jade)', marginTop: 2 }}>
+                  ● Đang tự động đồng bộ tiến độ lên Cloud
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-coral"
+              style={{ width: '100%' }}
+              onClick={() => {
+                onSignOut?.();
+                onClose();
+              }}
+            >
+              <LogOut size={16} /> Đăng xuất khỏi thiết bị này
+            </button>
+          </div>
+        ) : (
+          <>
 
         <div className="level-pills" style={{ width: '100%', marginTop: 14, marginBottom: 16 }}>
           <button
@@ -264,6 +310,8 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSuccess }) => {
         <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 14, textAlign: 'center' }}>
           Tiến độ hiện tại trên máy sẽ tự động được gộp lên Cloud ngay sau khi đăng nhập.
         </div>
+        </>
+        )}
       </div>
     </div>
   );
