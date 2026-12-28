@@ -25,6 +25,7 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import {
+  CollocationsMap,
   CustomYoutubeLesson,
   HskMeta,
   LessonProgress,
@@ -146,6 +147,7 @@ export function App() {
   const [meta, setMeta] = useState<HskMeta | null>(null);
   const [videosByLevel, setVideosByLevel] = useState<VideosByLevel>({});
   const [videoTimelines, setVideoTimelines] = useState<VideoTimelinesMap>({});
+  const [collocationsMap, setCollocationsMap] = useState<CollocationsMap>({});
   const [levelCache, setLevelCache] = useState<Record<number, VocabItem[]>>({});
   const [loadingLevel, setLoadingLevel] = useState<boolean>(true);
 
@@ -298,6 +300,10 @@ export function App() {
     fetch('/data/video_segments.json')
       .then((r) => r.json())
       .then((vt: VideoTimelinesMap) => setVideoTimelines(vt))
+      .catch(() => {});
+    fetch('/data/collocations.json')
+      .then((r) => r.json())
+      .then((cm: CollocationsMap) => setCollocationsMap(cm))
       .catch(() => {});
   }, []);
 
@@ -712,6 +718,16 @@ export function App() {
                         <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
                           {w.meaning}
                         </div>
+                        {collocationsMap[w.word] && collocationsMap[w.word].length > 0 && (
+                          <div className="colloc-search-row">
+                            <span className="colloc-search-label">搭配:</span>
+                            {collocationsMap[w.word].slice(0, 3).map((c, ci) => (
+                              <span key={ci} className="colloc-search-tag hanzi" title={`${c.pinyin} — ${c.meaning}`}>
+                                {c.phrase}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                         <button
@@ -903,6 +919,7 @@ export function App() {
               words={lessonWords}
               stars={stars}
               known={known}
+              collocationsMap={collocationsMap}
               onChangeLesson={(b) => setBai(b)}
               onToggleStar={handleToggleStar}
               onMarkKnown={handleMarkKnown}

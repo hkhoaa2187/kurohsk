@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   Layers,
+  Link2,
   List,
   Network,
   RotateCw,
@@ -13,7 +14,7 @@ import {
   Star,
   Volume2,
 } from 'lucide-react';
-import { VocabItem } from '../types';
+import { CollocationsMap, VocabItem } from '../types';
 import { playAudio } from '../lib/audio';
 import { playCardFlip, playKnownSuccess, playStarSparkle, playStepNext, playStepPrev } from '../lib/sfx';
 import { LessonPicker } from './LessonPicker';
@@ -25,6 +26,7 @@ interface Props {
   words: VocabItem[];
   stars: Set<string>;
   known: Set<string>;
+  collocationsMap?: CollocationsMap;
   onChangeLesson: (bai: number) => void;
   onToggleStar: (id: string) => void;
   onMarkKnown: (id: string, isKnown: boolean) => void;
@@ -40,6 +42,7 @@ export const VocabView: React.FC<Props> = ({
   words,
   stars,
   known,
+  collocationsMap = {},
   onChangeLesson,
   onToggleStar,
   onMarkKnown,
@@ -429,6 +432,37 @@ export const VocabView: React.FC<Props> = ({
                 <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 12 }}>
                   {current.meaning}
                 </div>
+
+                {collocationsMap[current.word] && collocationsMap[current.word].length > 0 && (
+                  <div className="colloc-section">
+                    <div className="colloc-title">
+                      <Link2 size={12} />
+                      <span>词语搭配 · Cụm hay đi kèm</span>
+                    </div>
+                    <div className="colloc-grid">
+                      {collocationsMap[current.word].map((c, ci) => (
+                        <button
+                          key={ci}
+                          type="button"
+                          className="colloc-chip"
+                          title={`Bấm để nghe "${c.phrase}"`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            playAudio('', c.phrase);
+                          }}
+                        >
+                          <div className="colloc-chip-top">
+                            <span className="hanzi colloc-chip-phrase">{c.phrase}</span>
+                            <Volume2 size={12} className="colloc-chip-audio" />
+                          </div>
+                          <div className="colloc-chip-py">{c.pinyin}</div>
+                          {c.meaning && <div className="colloc-chip-mean">{c.meaning}</div>}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flashcard-example-box">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <div className="hanzi" style={{ fontSize: 16, fontWeight: 600 }}>
@@ -562,6 +596,24 @@ export const VocabView: React.FC<Props> = ({
                 <div style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>
                   {w.meaning}
                 </div>
+
+                {collocationsMap[w.word] && collocationsMap[w.word].length > 0 && (
+                  <div className="colloc-list-row">
+                    <span className="colloc-list-label">搭配</span>
+                    {collocationsMap[w.word].slice(0, 3).map((c, ci) => (
+                      <button
+                        key={ci}
+                        type="button"
+                        className="colloc-mini-chip"
+                        title={`${c.pinyin} — ${c.meaning} (Bấm để nghe)`}
+                        onClick={() => playAudio('', c.phrase)}
+                      >
+                        <span className="hanzi">{c.phrase}</span>
+                        {c.meaning && <span className="colloc-mini-mean">· {c.meaning}</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 <div
                   style={{

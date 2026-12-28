@@ -1,3 +1,11 @@
+export interface CollocationItem {
+  phrase: string;
+  pinyin: string;
+  meaning: string;
+}
+
+export type CollocationsMap = Record<string, CollocationItem[]>;
+
 export interface VocabItem {
   id: string;
   level: number;
